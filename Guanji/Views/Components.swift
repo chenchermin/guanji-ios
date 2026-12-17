@@ -7,7 +7,7 @@ struct MarkdownView: View {
         Group {
             if let attributed = try? AttributedString(
                 markdown: text,
-                options: .init(interpretedSyntax: .fullPreservingWhitespace)
+                options: .init(interpretedSyntax: .full)
             ) {
                 Text(attributed)
             } else {
