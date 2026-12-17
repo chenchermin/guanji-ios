@@ -34,7 +34,8 @@ jobs:
   build:
     name: Archive & Export IPA
     # 需 Xcode 26+（iOS 26 SDK）才能编译 Liquid Glass 液态玻璃 API
-    runs-on: macos-15
+    # macos-26 默认 Xcode 26.4.1 + iOS 26.5 SDK；macos-15 仅 16.4，无法编译液态玻璃
+    runs-on: macos-26
 
     steps:
       # ---------- 1. 拉取代码 ----------
@@ -44,7 +45,8 @@ jobs:
       # ---------- 2. 选择 Xcode 版本（锁定支持 iOS 26 SDK 的 Xcode 26）----------
       - name: Select Xcode 26
         run: |
-          # 优先选择 Xcode 26，确保 iOS 26 SDK（Liquid Glass）可用
+          # macos-26 runner 默认 Xcode 即 26.4.1（含 iOS 26 SDK）
+          # 兜底：显式寻找任意 Xcode_26*.app
           if [ -d "/Applications/Xcode_26.app/Contents/Developer" ]; then
             sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer
           elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
@@ -52,8 +54,14 @@ jobs:
           fi
           echo "=== 已选 Xcode ==="
           xcodebuild -version
-          echo "=== 可用 SDK ==="
-          xcodebuild -showsdks
+          echo "=== iOS SDK 校验（必须 >= 26）==="
+          IOS_SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9]+\.[0-9]+' | sed 's/iphoneos//' | sort -V | tail -1)
+          echo "最高 iOS SDK: $IOS_SDK"
+          MAJOR=${IOS_SDK%%.*}
+          if [ "${MAJOR:-0}" -lt 26 ]; then
+            echo "❌ 当前 SDK 低于 iOS 26，无法编译 Liquid Glass"; exit 1
+          fi
+          echo "✅ iOS 26+ SDK 就绪"
 
       - name: Show Xcode & SDK
         run: |
