@@ -10,17 +10,19 @@ on:
 jobs:
   verify:
     name: Compile check (Xcode 26)
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Select Xcode 26 & verify SDK
         run: |
-          if [ -d "/Applications/Xcode_26.app/Contents/Developer" ]; then
-            sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer
-          else
-            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          # macos-15 默认 16.4，显式选中预装的 Xcode 26.x
+          # 优先稳定版 26.2/26.1，避开 beta（26.3 可能有编译器 bug）
+          XCODE26=$(ls -d /Applications/Xcode_26.2*.app /Applications/Xcode_26.1*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE26" ]; then
+            echo "选中: $XCODE26"
+            sudo xcode-select -s "$XCODE26/Contents/Developer"
           fi
           xcodebuild -version
           IOS_SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9]+\.[0-9]+' | sed 's/iphoneos//' | sort -V | tail -1)

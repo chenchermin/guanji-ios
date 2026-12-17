@@ -8,7 +8,10 @@ struct ResultView: View {
     @Binding var content: String
     let question: String
     let type: AnalysisType
-    let onSave: () -> Void
+    var analysisDate: Date? = nil
+    /// 与 AnalysisView 共享的记录 ID：追问写回同一条，重开历史可见
+    @Binding var recordID: UUID?
+
     @State private var saved = false
 
     // 追问
@@ -16,7 +19,7 @@ struct ResultView: View {
     @State private var followUpAnswer = ""
     @State private var followUpLoading = false
     @State private var followUpError: String? = nil
-    @State private var history: [(q: String, a: String)] = []
+    @State private var history: [Conversation] = []
     @State private var task: Task<Void, Never>? = nil
 
     var body: some View {
@@ -27,7 +30,7 @@ struct ResultView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "sparkles").font(.title).foregroundColor(.gold)
                         Text(title).font(.song(22, weight: .bold)).foregroundColor(.ink)
-                        Text("由 DeepSeek · \(type.rawValue) 生成").font(.caption).foregroundColor(.ink3)
+                        Text(sourceLine).font(.caption).foregroundColor(.ink3)
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
@@ -53,15 +56,14 @@ struct ResultView: View {
                     }
 
                     // 历史追问
-                    ForEach(history.indices, id: \.self) { i in
-                        let h = history[i]
+                    ForEach(history) { conv in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .top, spacing: 8) {
                                 Text("追问").font(.caption2.weight(.bold)).foregroundColor(.white)
                                     .frame(width: 36, height: 20).background(Color.jade).cornerRadius(6)
-                                Text(h.q).font(.subheadline).foregroundColor(.ink2)
+                                Text(conv.question).font(.subheadline).foregroundColor(.ink2)
                             }
-                            MarkdownView(text: h.a)
+                            MarkdownView(text: conv.answer)
                                 .padding(14).glassCard(cornerRadius: 14)
                         }
                     }
@@ -125,21 +127,62 @@ struct ResultView: View {
                             }
                         } label: { Image(systemName: "square.and.arrow.up").foregroundColor(.cinnabar) }
                         Button {
-                            if !saved { onSave(); saved = true }
+                            toggleFavorite()
                         } label: {
-                            Image(systemName: saved ? "bookmark.fill" : "bookmark").foregroundColor(.cinnabar)
+                            Image(systemName: isFavorite ? "bookmark.fill" : "bookmark").foregroundColor(.cinnabar)
                         }
                     }
                 }
             }
         }
+        .onAppear { restoreState() }
         .onDisappear { task?.cancel() }
+    }
+
+    private var sourceLine: String {
+        var s = "由 DeepSeek · \(type.rawValue) 生成"
+        if let d = analysisDate {
+            let f = DateFormatter(); f.dateFormat = "yyyy年M月d日"; f.locale = Locale(identifier: "zh_CN")
+            s += " · \(f.string(from: d))"
+        }
+        return s
+    }
+
+    private var isFavorite: Bool {
+        guard let id = recordID, let r = store.records.first(where: { $0.id == id }) else { return false }
+        return r.isFavorite
     }
 
     private var fullText: String {
         var t = content
-        for h in history { t += "\n\n追问：\(h.q)\n\n\(h.a)" }
+        for c in history { t += "\n\n追问：\(c.question)\n\n\(c.answer)" }
         return t
+    }
+
+    private func restoreState() {
+        guard let id = recordID, let r = store.records.first(where: { $0.id == id }) else { return }
+        history = r.conversations
+        saved = true
+    }
+
+    private func toggleFavorite() {
+        guard let id = recordID, let r = store.records.first(where: { $0.id == id }) else {
+            saved = false
+            return
+        }
+        var updated = r
+        updated.isFavorite.toggle()
+        store.updateRecord(updated)
+        saved = updated.isFavorite
+    }
+
+    /// 把当前追问历史写回共享记录，保证重开历史仍可见
+    private func persistConversations() {
+        guard let id = recordID, let r = store.records.first(where: { $0.id == id }) else { return }
+        var updated = r
+        updated.conversations = history
+        updated.result = content
+        store.updateRecord(updated)
     }
 
     private func sendFollowUp() {
@@ -156,7 +199,7 @@ struct ResultView: View {
         let model = store.model
         let key = store.apiKey
 
-        task = Task {
+        task = Task { @MainActor in
             do {
                 let stream = DeepSeekService.shared.stream(system: system, user: user, model: model, key: key)
                 for try await chunk in stream {
@@ -164,9 +207,10 @@ struct ResultView: View {
                     followUpAnswer += chunk
                 }
                 followUpLoading = false
-                if !followUpAnswer.isEmpty {
-                    history.append((q: asked, a: followUpAnswer))
+                if !Task.isCancelled && !followUpAnswer.isEmpty {
+                    history.append(Conversation(question: asked, answer: followUpAnswer))
                     followUpAnswer = ""
+                    persistConversations()
                 }
             } catch {
                 followUpLoading = false

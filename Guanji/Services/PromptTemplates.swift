@@ -41,8 +41,15 @@ struct PromptTemplates {
     }
 
     /// 根据分析类型构造用户提示词
-    static func userPrompt(type: AnalysisType, chart: BaziChart?, profiles: [Profile], question: String) -> String {
+    /// - Parameter analysisDate: 万年历选中的日期（日/年运势据此解读，而非默认今天）
+    static func userPrompt(type: AnalysisType, chart: BaziChart?, profiles: [Profile], question: String, analysisDate: Date? = nil) -> String {
         var parts: [String] = []
+
+        if let d = analysisDate {
+            let df = DateFormatter(); df.dateFormat = "yyyy年M月d日 EEEE"; df.locale = Locale(identifier: "zh_CN")
+            let dayChart = BaziCalculator.calculate(date: d, hour: 12, minute: 0)
+            parts.append("【指定日期】\n\(df.string(from: d))（该日干支：\(dayChart.day.gan)\(dayChart.day.zhi)，生肖年：\(dayChart.shengXiao)）。请围绕这一天解读，不要默认今天。")
+        }
 
         if let chart = chart {
             parts.append("【命盘信息（本地排盘，公历节气近似）】\n\(chart.aiDescription())")
@@ -90,11 +97,11 @@ struct PromptTemplates {
             """
         case .liuyao:
             return """
-            就所问之事以六爻思路分析：说明起卦象征（若为虚拟起卦，明确这是基于问题本身的象征性解读）、用神旺衰、世应关系、动静变化，推断事情现状、趋势与结果倾向，给出应对建议。按 ## 分节，避免绝对化断语。
+            就所问之事以六爻思路分析。注意：本次未进行真实摇卦，请明确告知用户「这是基于所问之事的象征性推演，非传统起卦」，据此取象：用神旺衰、世应关系、动静变化，推断事情现状、趋势与结果倾向，给出应对建议。按 ## 分节，避免绝对化断语。
             """
         case .qimen:
             return """
-            就所问之事以奇门遁甲思路做趋势分析：局象、用神落宫、时机与方位、有利行动窗口，给出辅助决策建议。按 ## 分节，落到可操作层面，说明此为参考而非定论。
+            就所问之事以奇门遁甲思路做趋势分析。注意：本次未起真实局盘，请明确说明这是基于问题的象征性趋势分析、非传统排盘：局象、时机与方位、有利行动窗口，给出辅助决策建议。按 ## 分节，落到可操作层面，强调此为参考而非定论。
             """
         case .naming:
             return """

@@ -40,19 +40,25 @@ struct CalendarView: View {
                                     } label: {
                                         VStack(spacing: 1) {
                                             Text("\(cal.component(.day, from: date))")
-                                                .font(.system(size: 15, weight: isSelected ? .bold : .regular))
-                                            Text(lunarHint(for: date)).font(.system(size: 8))
+                                                .font(.song(16, weight: isSelected ? .bold : .regular))
+                                            Text(lunarHint(for: date))
+                                                .font(.system(size: 10))
                                                 .lineLimit(1)
+                                                .minimumScaleFactor(0.8)
                                         }
-                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                         .foregroundColor(isSelected ? .white : (isWeekend(date) ? .cinnabar : .ink))
                                         .background(isSelected ? Color.cinnabar : Color.clear)
                                         .cornerRadius(10)
                                     }
                                     .buttonStyle(.plain)
-                                } else { Spacer().frame(minHeight: 40) }
+                                    .accessibilityLabel(dayAccessibilityLabel(date))
+                                } else { Spacer().frame(minHeight: 44) }
                             }
                         }
+                        // 诚实标注：格内小字为干支/节气，并非农历
+                        Text("格内小字为当日干支或节气（非农历日期）")
+                            .font(.caption2).foregroundColor(.ink3)
                     }
                     .padding()
                     .glassCard(cornerRadius: 16)
@@ -92,7 +98,9 @@ struct CalendarView: View {
                 .padding()
             }
             .background(AmbientBackground())
-            .navigationDestination(item: $activeAnalysis) { AnalysisView(type: $0) }
+            .navigationDestination(item: $activeAnalysis) { type in
+                AnalysisView(type: type, analysisDate: selected)
+            }
         }
     }
 
@@ -125,6 +133,11 @@ struct CalendarView: View {
         let solar = solarTermName(for: d)
         if let s = solar { return s }
         return "\(chart.day.gan)\(chart.day.zhi)"
+    }
+
+    private func dayAccessibilityLabel(_ d: Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "M月d日"; f.locale = Locale(identifier: "zh_CN")
+        return "\(f.string(from: d))，\(lunarHint(for: d))"
     }
     private func solarTermName(for d: Date) -> String? {
         let comps = cal.dateComponents([.month,.day], from: d)

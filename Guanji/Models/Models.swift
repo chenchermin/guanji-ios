@@ -72,6 +72,13 @@ enum AnalysisType: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+// MARK: - 多轮追问条目（持久化）
+struct Conversation: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var question: String
+    var answer: String
+}
+
 // MARK: - 分析记录
 struct AnalysisRecord: Codable, Identifiable {
     var id: UUID = UUID()
@@ -82,6 +89,45 @@ struct AnalysisRecord: Codable, Identifiable {
     var createdAt: Date = Date()
     var profileNames: String = ""
     var isFavorite: Bool = false
+    var conversations: [Conversation] = []   // 多轮追问历史
+    var analysisDate: Date? = nil            // 万年历选中的分析日期
+
+    // 自定义解码：新增字段用 decodeIfPresent，保证旧版本存档可直接升级、历史不丢失
+    enum CodingKeys: String, CodingKey {
+        case id, type, title, question, result, createdAt, profileNames, isFavorite, conversations, analysisDate
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        type = try c.decode(AnalysisType.self, forKey: .type)
+        title = try c.decode(String.self, forKey: .title)
+        question = try c.decodeIfPresent(String.self, forKey: .question) ?? ""
+        result = try c.decode(String.self, forKey: .result)
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        profileNames = try c.decodeIfPresent(String.self, forKey: .profileNames) ?? ""
+        isFavorite = try c.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
+        conversations = try c.decodeIfPresent([Conversation].self, forKey: .conversations) ?? []
+        analysisDate = try c.decodeIfPresent(Date.self, forKey: .analysisDate)
+    }
+
+    // 保留成员构造器（自定义 init(from:) 会覆盖合成的构造器）
+    init(
+        id: UUID = UUID(), type: AnalysisType, title: String, question: String = "",
+        result: String, createdAt: Date = Date(), profileNames: String = "",
+        isFavorite: Bool = false, conversations: [Conversation] = [], analysisDate: Date? = nil
+    ) {
+        self.id = id
+        self.type = type
+        self.title = title
+        self.question = question
+        self.result = result
+        self.createdAt = createdAt
+        self.profileNames = profileNames
+        self.isFavorite = isFavorite
+        self.conversations = conversations
+        self.analysisDate = analysisDate
+    }
 }
 
 // MARK: - 四柱（八字排盘结果）

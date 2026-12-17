@@ -5,13 +5,17 @@ struct HomeView: View {
     @EnvironmentObject var store: Store
     @State private var activeAnalysis: AnalysisType? = nil
     @State private var showingProfileSetup = false
+    @State private var showAllTools = false
 
-    private let groups: [(String, [AnalysisType])] = [
-        ("看自己", [.bazi, .ziwei]),
-        ("看他人", [.loveMatch, .socialMatch]),
-        ("问结果", [.liuyao, .qimen, .custom])
+    // 首屏仅呈现高频主行动（削减决策点）
+    private let primary: [AnalysisType] = [.bazi, .dayFortune, .loveMatch, .custom]
+    // 折叠区：其余解读与工具
+    private let moreGroups: [(String, [AnalysisType])] = [
+        ("看自己", [.ziwei, .yearFortune]),
+        ("看他人", [.socialMatch]),
+        ("问结果", [.liuyao, .qimen]),
+        ("生活工具", [.naming, .dream, .fengshui])
     ]
-    private let tools: [AnalysisType] = [.dayFortune, .yearFortune, .naming, .dream, .fengshui]
 
     var body: some View {
         NavigationStack {
@@ -20,24 +24,30 @@ struct HomeView: View {
                     // 顶部品牌
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("观己").font(.song(30, weight: .bold)).foregroundColor(.cinnabar)
+                            Text("观己").font(.song(32, weight: .bold)).foregroundColor(.cinnabar)
                             Text("读懂自己，看清前路").font(.caption).foregroundColor(.ink3)
                         }
                         Spacer()
                         NavigationLink { ProfileView() } label: {
                             Image(systemName: "person.circle").font(.title2).foregroundColor(.ink2)
                         }
+                        .accessibilityLabel("我的")
                     }
                     .padding(.top, 4)
 
-                    // 今日提示卡
+                    // 首启引导（无 Key / 无档案时置顶，渐进式披露）
+                    if !store.hasKey || store.profiles.isEmpty {
+                        onboardingCard
+                    }
+
+                    // 今日焦点卡
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("今日 · \(todayString)").font(.caption).foregroundColor(.white.opacity(0.85))
                             Spacer()
                             Image(systemName: "sun.max.fill").foregroundColor(.gold)
                         }
-                        Text(greeting).font(.song(20, weight: .semibold)).foregroundColor(.white)
+                        Text(greeting).font(.song(21, weight: .semibold)).foregroundColor(.white)
                         Text("静下心，问自己真正想问的事。观己在此，陪你一起看清。")
                             .font(.subheadline).foregroundColor(.white.opacity(0.9))
                         Button {
@@ -52,59 +62,65 @@ struct HomeView: View {
                     .background(LinearGradient(colors: [.cinnabar, .cinnabar2], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .cornerRadius(18)
 
-                    // 意图分层入口
-                    ForEach(groups, id: \.0) { group in
-                        VStack(alignment: .leading, spacing: 12) {
-                            SectionTitle(icon: "", title: group.0)
-                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                                ForEach(group.1) { type in
-                                    Button { activeAnalysis = type } label: {
-                                        HStack(spacing: 12) {
-                                            SealIcon(text: type.icon, tint: type.tint, size: 44)
-                                            VStack(alignment: .leading, spacing: 3) {
-                                                Text(type.rawValue).font(.subheadline.weight(.semibold)).foregroundColor(.ink)
-                                                Text(hint(for: type)).font(.caption2).foregroundColor(.ink3)
-                                                    .lineLimit(1)
-                                            }
-                                            Spacer(minLength: 0)
-                                        }
-                                        .padding(12).glassCard(cornerRadius: 14)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-
-                    // 工具宫格
+                    // 高频主行动：2×2 大字卡，视觉焦点明确
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle(icon: "", title: "更多工具", tint: .jade)
-                        HStack(spacing: 0) {
-                            ForEach(tools) { t in
-                                Button { activeAnalysis = t } label: {
-                                    VStack(spacing: 6) {
-                                        SealIcon(text: t.icon, tint: typeTint(t), size: 40)
-                                        Text(t.rawValue).font(.caption2).foregroundColor(.ink2)
+                        SectionTitle(icon: "", title: "从这里开始")
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                            ForEach(primary) { type in
+                                Button { activeAnalysis = type } label: {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        SealIcon(text: type.icon, tint: type.tint, size: 46)
+                                        Text(type.rawValue).font(.song(18, weight: .semibold)).foregroundColor(.ink)
+                                        Text(hint(for: type)).font(.caption2).foregroundColor(.ink3)
+                                            .lineLimit(1)
                                     }
-                                    .frame(maxWidth: .infinity)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                                    .glassCard(cornerRadius: 16)
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(12).glassCard(cornerRadius: 14)
                     }
 
-                    // 未建档案提示
-                    if store.profiles.isEmpty {
-                        Button { showingProfileSetup = true } label: {
+                    // 渐进式披露：折叠的其余功能
+                    VStack(alignment: .leading, spacing: 12) {
+                        Button {
+                            withAnimation(.easeOut(duration: 0.25)) { showAllTools.toggle() }
+                        } label: {
                             HStack {
-                                Image(systemName: "plus.circle.fill").foregroundColor(.cinnabar)
-                                Text("还没有命主档案，点此添加出生信息").font(.subheadline).foregroundColor(.ink2)
+                                SectionTitle(icon: "", title: "更多解读与工具", tint: .jade)
                                 Spacer()
+                                Image(systemName: "chevron.down")
+                                    .rotationEffect(.degrees(showAllTools ? 180 : 0))
+                                    .foregroundColor(.ink3)
                             }
-                            .padding().glassCard(cornerRadius: 12)
                         }
                         .buttonStyle(.plain)
+
+                        if showAllTools {
+                            VStack(alignment: .leading, spacing: 16) {
+                                ForEach(moreGroups, id: \.0) { group in
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Text(group.0).font(.caption.weight(.semibold)).foregroundColor(.ink3)
+                                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                                            ForEach(group.1) { type in
+                                                Button { activeAnalysis = type } label: {
+                                                    HStack(spacing: 10) {
+                                                        SealIcon(text: type.icon, tint: typeTint(type), size: 36)
+                                                        Text(type.rawValue).font(.subheadline).foregroundColor(.ink)
+                                                        Spacer(minLength: 0)
+                                                    }
+                                                    .padding(10).glassCard(cornerRadius: 12)
+                                                }
+                                                .buttonStyle(.plain)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
                     }
                 }
                 .padding()
@@ -119,14 +135,48 @@ struct HomeView: View {
         }
     }
 
+    // MARK: 首启引导卡
+    private var onboardingCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                SealIcon(text: "始", tint: .gold, size: 40)
+                Text("初次使用？两步即可开始").font(.song(17, weight: .semibold)).foregroundColor(.ink)
+            }
+            if !store.hasKey {
+                Button {
+                    // 跳到「我的」需切换 Tab，这里用 AppState 通知
+                    NotificationCenter.default.post(name: .openSettings, object: nil)
+                } label: {
+                    HStack {
+                        Image(systemName: "1.circle.fill").foregroundColor(.cinnabar)
+                        Text("配置 DeepSeek API Key（仅存本机）").font(.subheadline).foregroundColor(.ink2)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(.ink3)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            if store.profiles.isEmpty {
+                Button { showingProfileSetup = true } label: {
+                    HStack {
+                        Image(systemName: "2.circle.fill").foregroundColor(.cinnabar)
+                        Text("添加命主档案，解读更贴合你").font(.subheadline).foregroundColor(.ink2)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(.ink3)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 14, tint: .gold)
+    }
+
     private func hint(for t: AnalysisType) -> String {
         switch t {
         case .bazi: return "看清自己 找准方向"
-        case .ziwei: return "看清阶段 看懂变化"
+        case .dayFortune: return "今天该如何自处"
         case .loveMatch: return "看清缘分 判断走向"
-        case .socialMatch: return "看懂关系 把握距离"
-        case .liuyao: return "问一件事 看清结果"
-        case .qimen: return "趋势分析 辅助决策"
         case .custom: return "有任何想问的"
         default: return t.rawValue
         }
@@ -143,4 +193,8 @@ struct HomeView: View {
         if h < 18 { return "午后好，慢一点也没关系" }
         return "晚上好，和自己好好相处"
     }
+}
+
+extension Notification.Name {
+    static let openSettings = Notification.Name("guanji.openSettings")
 }

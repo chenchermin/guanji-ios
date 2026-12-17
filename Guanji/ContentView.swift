@@ -2,6 +2,9 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var tab = 0
+    /// 由首页引导卡触发：跳到「我的」的设置分段
+    @State private var profileInitialTab = 0
+
     var body: some View {
         TabView(selection: $tab) {
             HomeView()
@@ -10,10 +13,14 @@ struct ContentView: View {
                 .tabItem { Label("万年历", systemImage: "calendar") }.tag(1)
             StudyView()
                 .tabItem { Label("学习", systemImage: "book.fill") }.tag(2)
-            ProfileView()
+            ProfileView(initialTab: $profileInitialTab)
                 .tabItem { Label("我的", systemImage: "person.fill") }.tag(3)
         }
         .tint(.cinnabar)
+        .onReceive(NotificationCenter.default.publisher(for: .openSettings)) { _ in
+            profileInitialTab = 2   // 设置分段
+            tab = 3                 // 我的
+        }
     }
 }
 
@@ -38,9 +45,9 @@ struct StudyView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 12) {
                                 SealIcon(text: item.0, tint: .jade, size: 40)
-                                Text(item.1).font(.headline).foregroundColor(.ink)
+                                Text(item.1).font(.song(18, weight: .semibold)).foregroundColor(.ink)
                             }
-                            Text(item.2).font(.subheadline).foregroundColor(.ink2).lineSpacing(4)
+                            Text(item.2).font(.songBody(15)).foregroundColor(.ink2).lineSpacing(4)
                         }
                         .padding(16).glassCard(cornerRadius: 16)
                     }

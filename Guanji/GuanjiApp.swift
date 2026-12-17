@@ -11,7 +11,8 @@ struct GuanjiApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
-                .preferredColorScheme(.light)
+                // 跟随系统外观：浅色「宣纸」/ 深色「夜读」，可在设置中覆盖
+                .preferredColorScheme(store.colorScheme)
         }
     }
 }

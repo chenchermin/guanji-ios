@@ -4,6 +4,8 @@ import SwiftUI
 struct AnalysisView: View {
     @EnvironmentObject var store: Store
     let type: AnalysisType
+    /// 来自万年历的指定日期（日/年运势按此日解读）
+    var analysisDate: Date? = nil
 
     @State private var question = ""
     @State private var selectedProfileIDs: Set<UUID> = []
@@ -13,6 +15,8 @@ struct AnalysisView: View {
     @State private var errorMessage: String? = nil
     @State private var showResult = false
     @State private var streamTask: Task<Void, Never>? = nil
+    /// 当前解读对应的记录 ID（用于把追问写回同一条记录）
+    @State private var currentRecordID: UUID? = nil
 
     private var candidates: [Profile] {
         if type.needsPair { return Array(store.profiles.prefix(6)) }
@@ -32,7 +36,27 @@ struct AnalysisView: View {
                 }
 
                 if !store.hasKey {
-                    ErrorBanner(message: "请先在「我的 → 设置」中填入 DeepSeek API Key，才能开始分析。")
+                    VStack(alignment: .leading, spacing: 10) {
+                        ErrorBanner(message: "需要先配置 DeepSeek API Key 才能开始解读。Key 仅存本机钥匙串，不会上传。")
+                        NavigationLink { ProfileView() } label: {
+                            HStack {
+                                Text("前往「我的 → 设置」填写 Key").font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }
+                            .padding(12).glassCard(cornerRadius: 12)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                // 六爻 / 奇门：诚实说明为象征性推演，非传统起卦排盘
+                if type == .liuyao || type == .qimen {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "info.circle").foregroundColor(.gold)
+                        Text("本次为基于你所问之事的象征性推演，非传统摇卦／排盘，结果供参考。")
+                            .font(.caption).foregroundColor(.ink3)
+                    }
                 }
 
                 // 选择档案
@@ -123,12 +147,14 @@ struct AnalysisView: View {
         .navigationTitle(type.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showResult) {
-            ResultView(title: type.rawValue, content: $answer, question: question, type: type) {
-                store.addRecord(AnalysisRecord(
-                    type: type, title: type.rawValue, question: question,
-                    result: answer, profileNames: selectedProfilesNames()
-                ))
-            }
+            ResultView(
+                title: type.rawValue,
+                content: $answer,
+                question: question,
+                type: type,
+                analysisDate: analysisDate,
+                recordID: $currentRecordID
+            )
         }
         .onDisappear { streamTask?.cancel() }
     }
@@ -177,12 +203,15 @@ struct AnalysisView: View {
             type: type,
             chart: (type == .bazi || type == .ziwei) ? chart : nil,
             profiles: store.profiles.filter { selectedProfileIDs.contains($0.id) },
-            question: question
+            question: question,
+            analysisDate: (type == .dayFortune || type == .yearFortune) ? analysisDate : nil
         )
         let model = store.model
         let key = store.apiKey
+        let names = selectedProfilesNames()
 
-        streamTask = Task {
+        currentRecordID = nil
+        streamTask = Task { @MainActor in
             do {
                 let stream = DeepSeekService.shared.stream(system: system, user: user, model: model, key: key)
                 for try await chunk in stream {
@@ -190,6 +219,15 @@ struct AnalysisView: View {
                     answer += chunk
                 }
                 loading = false
+                // 分析完成即建立会话记录，追问可写回同一条
+                if !Task.isCancelled && !answer.isEmpty {
+                    let rec = AnalysisRecord(
+                        type: type, title: type.rawValue, question: question,
+                        result: answer, profileNames: names, analysisDate: analysisDate
+                    )
+                    store.addRecord(rec)
+                    currentRecordID = rec.id
+                }
             } catch {
                 loading = false
                 errorMessage = error.localizedDescription

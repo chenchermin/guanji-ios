@@ -6,6 +6,7 @@ import SwiftUI
 // 注意：需使用 Xcode 26+（iOS 26 SDK）编译，才能启用原生液态玻璃分支。
 
 // MARK: 原生玻璃卡片（iOS 26+）
+@available(iOS 26, *)
 private struct NativeGlassCard: ViewModifier {
     let corner: CGFloat
     let tint: Color?
@@ -67,22 +68,34 @@ extension View {
 
 // MARK: - 环境光晕背景
 // 玻璃材质需要「背后有内容」才会显现折射，故铺设朱砂 / 青玉两层柔和光晕。
+// 浅色为「宣纸」暖调，深色为「夜读」墨调：光晕更收敛，避免夜间刺眼。
 struct AmbientBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    private var glowOpacity: Double { scheme == .dark ? 0.22 : 1.0 }
+
     var body: some View {
         ZStack {
             Color.paper.ignoresSafeArea()
             RadialGradient(
-                colors: [Color.cinnabar.opacity(0.16), Color.cinnabar.opacity(0)],
+                colors: [Color.cinnabar.opacity(0.16 * glowOpacity), Color.cinnabar.opacity(0)],
                 center: .topLeading, startRadius: 20, endRadius: 460
             ).ignoresSafeArea()
             RadialGradient(
-                colors: [Color.jade.opacity(0.13), Color.jade.opacity(0)],
+                colors: [Color.jade.opacity(0.13 * glowOpacity), Color.jade.opacity(0)],
                 center: .bottomTrailing, startRadius: 20, endRadius: 440
             ).ignoresSafeArea()
             RadialGradient(
-                colors: [Color.gold.opacity(0.10), Color.gold.opacity(0)],
+                colors: [Color.gold.opacity(0.10 * glowOpacity), Color.gold.opacity(0)],
                 center: .center, startRadius: 120, endRadius: 500
             ).ignoresSafeArea()
+            // 夜读模式叠加一层极淡的暖褐，让纯墨底更有「纸烛」温度
+            if scheme == .dark {
+                LinearGradient(
+                    colors: [Color.clear, Color.cinnabar.opacity(0.04)],
+                    startPoint: .top, endPoint: .bottom
+                ).ignoresSafeArea()
+            }
         }
     }
 }
