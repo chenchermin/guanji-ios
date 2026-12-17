@@ -1,0 +1,51 @@
+name: Verify Build (no signing)
+
+# 无签名编译验证：只验证代码能否在 Xcode 26 / iOS 26 SDK 下编译通过
+# 不需要任何证书或 Secrets。产出的 App 不能装到真机，仅用于 CI 编译自检。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  verify:
+    name: Compile check (Xcode 26)
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26 & verify SDK
+        run: |
+          if [ -d "/Applications/Xcode_26.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer
+          else
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          fi
+          xcodebuild -version
+          IOS_SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9]+\.[0-9]+' | sed 's/iphoneos//' | sort -V | tail -1)
+          MAJOR=${IOS_SDK%%.*}
+          echo "最高 iOS SDK: $IOS_SDK"
+          if [ "${MAJOR:-0}" -lt 26 ]; then
+            echo "❌ SDK 低于 iOS 26，无法编译 Liquid Glass"; exit 1
+          fi
+          echo "✅ iOS 26+ SDK 就绪"
+
+      - name: Build (code signing disabled)
+        run: |
+          xcodebuild build \
+            -project Guanji.xcodeproj \
+            -scheme Guanji \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/build.log"
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            echo "===== 错误摘要 ====="
+            grep -E "error:|FAILED" "$RUNNER_TEMP/build.log" | head -40
+          fi
+          exit "$STATUS"
