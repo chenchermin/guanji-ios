@@ -63,8 +63,7 @@ struct ProfileView: View {
                             SealIcon(text: p.gender == "男" ? "乾" : "坤", tint: .cinnabar, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(p.name.isEmpty ? "未命名" : p.name).font(.headline).foregroundColor(.ink)
-                                let f = DateFormatter(); f.dateFormat = "yyyy/MM/dd"
-                                Text("\(p.relation) · \(f.string(from: p.birthDate)) \(p.birthHour):\(String(format:"%02d",p.birthMinute))").font(.caption).foregroundColor(.ink3)
+                                Text("\(p.relation) · \(fullDate(p.birthDate)) \(p.birthHour):\(String(format:"%02d",p.birthMinute))").font(.caption).foregroundColor(.ink3)
                             }
                             Spacer()
                             Button { editingProfile = p } label: { Image(systemName: "square.and.pencil").foregroundColor(.ink3) }
@@ -168,6 +167,10 @@ struct ProfileView: View {
 
     private func shortDate(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "M/d"; return f.string(from: d)
+    }
+
+    private func fullDate(_ d: Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "yyyy/MM/dd"; return f.string(from: d)
     }
 }
 
