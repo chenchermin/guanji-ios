@@ -68,6 +68,7 @@
 				00000000000000000000001F /* Assets.xcassets */,
 				000000000000000000000027 /* Products */,
 			);
+			path = Guanji;
 			sourceTree = "<group>";
 		};
 		000000000000000000000023 /* Models */ = {
