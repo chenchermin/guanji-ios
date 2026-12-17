@@ -6,6 +6,7 @@ import SwiftUI
 // 注意：需使用 Xcode 26+（iOS 26 SDK）编译，才能启用原生液态玻璃分支。
 
 // MARK: 原生玻璃卡片（iOS 26+）
+@available(iOS 26, *)
 private struct NativeGlassCard: ViewModifier {
     let corner: CGFloat
     let tint: Color?
