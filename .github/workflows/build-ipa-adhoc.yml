@@ -1,0 +1,79 @@
+name: Build IPA (ad-hoc, no certificate)
+
+# 无需签名证书即可产出 IPA 文件（ad-hoc 签名）。
+# 用途：验证 archive + 打包全流程跑通，产出可下载的 .ipa。
+# 注意：ad-hoc IPA 不能用 App Store / 企业分发直接安装到未越狱设备；
+#       如需直接安装，请配置签名 Secrets 后用 build-ipa.yml 走正式签名。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'Guanji/**'
+      - 'Guanji.xcodeproj/**'
+      - '.github/workflows/build-ipa-adhoc.yml'
+
+env:
+  PROJECT: Guanji.xcodeproj
+  SCHEME: Guanji
+  IPA_NAME: Guanji
+
+jobs:
+  build:
+    name: Archive & Pack ad-hoc IPA
+    runs-on: macos-15   # 免费账户可分配；预装 Xcode 26.x
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26 & verify SDK
+        run: |
+          XCODE26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE26" ]; then
+            echo "选中: $XCODE26"
+            sudo xcode-select -s "$XCODE26/Contents/Developer"
+          fi
+          xcodebuild -version
+          IOS_SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9]+\.[0-9]+' | sed 's/iphoneos//' | sort -V | tail -1)
+          echo "最高 iOS SDK: $IOS_SDK"
+          MAJOR=${IOS_SDK%%.*}
+          if [ "${MAJOR:-0}" -lt 26 ]; then
+            echo "SDK 低于 iOS 26，无法编译 Liquid Glass"; exit 1
+          fi
+          echo "iOS 26+ SDK 就绪"
+
+      # 用 ad-hoc 签名归档：不需要开发者证书或描述文件
+      - name: Archive (ad-hoc signing)
+        run: |
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP/$IPA_NAME.xcarchive" \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGN_STYLE=AdHoc \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_ALLOWED=YES \
+            -quiet
+          echo "归档完成"
+          test -d "$RUNNER_TEMP/$IPA_NAME.xcarchive/Products/Applications/$IPA_NAME.app"
+
+      # 手动把 .app 打包成 .ipa（标准 Payload 结构）
+      - name: Pack IPA
+        run: |
+          APP="$RUNNER_TEMP/$IPA_NAME.xcarchive/Products/Applications/$IPA_NAME.app"
+          mkdir -p "$RUNNER_TEMP/payload/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/payload/Payload/$IPA_NAME.app"
+          cd "$RUNNER_TEMP/payload"
+          zip -qry "$RUNNER_TEMP/$IPA_NAME.ipa" Payload
+          ls -lh "$RUNNER_TEMP/$IPA_NAME.ipa"
+          echo "IPA 打包完成"
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Guanji-IPA-adhoc-${{ github.run_number }}
+          path: ${{ runner.temp }}/Guanji.ipa
+          if-no-files-found: error
+          retention-days: 30
