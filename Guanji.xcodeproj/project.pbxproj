@@ -1,0 +1,303 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000002 /* GuanjiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* GuanjiApp.swift */; };
+		000000000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* ContentView.swift */; };
+		000000000000000000000006 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* Models.swift */; };
+		000000000000000000000008 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* Store.swift */; };
+		00000000000000000000000A /* DeepSeekService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* DeepSeekService.swift */; };
+		00000000000000000000000C /* PromptTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* PromptTemplates.swift */; };
+		00000000000000000000000E /* BaziCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* BaziCalculator.swift */; };
+		000000000000000000000010 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* Theme.swift */; };
+		000000000000000000000012 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* Components.swift */; };
+		000000000000000000000014 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* AnalysisView.swift */; };
+		000000000000000000000016 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* ResultView.swift */; };
+		000000000000000000000018 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* HomeView.swift */; };
+		00000000000000000000001A /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019 /* CalendarView.swift */; };
+		00000000000000000000001C /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001B /* ProfileView.swift */; };
+		00000000000000000000001E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* GuanjiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuanjiApp.swift; sourceTree = "<group>"; };
+		000000000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		000000000000000000000007 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		000000000000000000000009 /* DeepSeekService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekService.swift; sourceTree = "<group>"; };
+		00000000000000000000000B /* PromptTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptTemplates.swift; sourceTree = "<group>"; };
+		00000000000000000000000D /* BaziCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaziCalculator.swift; sourceTree = "<group>"; };
+		00000000000000000000000F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		000000000000000000000011 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		000000000000000000000013 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
+		000000000000000000000015 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		000000000000000000000017 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		000000000000000000000019 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		00000000000000000000001B /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		00000000000000000000001D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		00000000000000000000001F /* Guanji.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Guanji.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000027 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000020 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* GuanjiApp.swift */,
+				000000000000000000000003 /* ContentView.swift */,
+				000000000000000000000021 /* Models */,
+				000000000000000000000022 /* Services */,
+				000000000000000000000023 /* Theme */,
+				000000000000000000000024 /* Views */,
+				00000000000000000000001D /* Assets.xcassets */,
+				000000000000000000000025 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000021 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000005 /* Models.swift */,
+				000000000000000000000007 /* Store.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		000000000000000000000022 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000009 /* DeepSeekService.swift */,
+				00000000000000000000000B /* PromptTemplates.swift */,
+				00000000000000000000000D /* BaziCalculator.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		000000000000000000000023 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000F /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		000000000000000000000024 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000011 /* Components.swift */,
+				000000000000000000000013 /* AnalysisView.swift */,
+				000000000000000000000015 /* ResultView.swift */,
+				000000000000000000000017 /* HomeView.swift */,
+				000000000000000000000019 /* CalendarView.swift */,
+				00000000000000000000001B /* ProfileView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		000000000000000000000025 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000001F /* Guanji.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000029 /* Guanji */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000002C /* Build configuration list for PBXNativeTarget "Guanji" */;
+			buildPhases = (
+				000000000000000000000026 /* Sources */,
+				000000000000000000000027 /* Frameworks */,
+				000000000000000000000028 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Guanji;
+			productName = Guanji;
+			productReference = 00000000000000000000001F /* Guanji.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		00000000000000000000002A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					000000000000000000000029 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 00000000000000000000002B /* Build configuration list for PBXProject "Guanji" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, "zh-Hans", );
+			mainGroup = 000000000000000000000020;
+			productRefGroup = 000000000000000000000025 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000029 /* Guanji */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000028 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000001E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000026 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000002 /* GuanjiApp.swift in Sources */,
+				000000000000000000000004 /* ContentView.swift in Sources */,
+				000000000000000000000006 /* Models.swift in Sources */,
+				000000000000000000000008 /* Store.swift in Sources */,
+				00000000000000000000000A /* DeepSeekService.swift in Sources */,
+				00000000000000000000000C /* PromptTemplates.swift in Sources */,
+				00000000000000000000000E /* BaziCalculator.swift in Sources */,
+				000000000000000000000010 /* Theme.swift in Sources */,
+				000000000000000000000012 /* Components.swift in Sources */,
+				000000000000000000000014 /* AnalysisView.swift in Sources */,
+				000000000000000000000016 /* ResultView.swift in Sources */,
+				000000000000000000000018 /* HomeView.swift in Sources */,
+				00000000000000000000001A /* CalendarView.swift in Sources */,
+				00000000000000000000001C /* ProfileView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		00000000000000000000002D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		00000000000000000000002E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		00000000000000000000002F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guanji.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000000000030 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.guanji.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000000000000000002B /* Build configuration list for PBXProject "Guanji" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000002D /* Debug */,
+				00000000000000000000002E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000002C /* Build configuration list for PBXNativeTarget "Guanji" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000002F /* Debug */,
+				000000000000000000000030 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 00000000000000000000002A /* Project object */;
+}

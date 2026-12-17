@@ -1,0 +1,32 @@
+# Xcode
+build/
+*.build/
+*.derivedData/
+DerivedData/
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.xcscmblueprint
+
+# 用户数据与密钥(切勿提交)
+*.p12
+*.p8
+*.mobileprovision
+*.certSigningRequest
+Secrets/
+.env
+*.xcconfig.local
+
+# macOS
+.DS_Store
+*.swp
+
+# SwiftPM / CocoaPods
+Pods/
+.swiftpm/
+
+# 临时文件
+*.log
+corecheck.*
