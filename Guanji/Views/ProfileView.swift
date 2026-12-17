@@ -36,7 +36,8 @@ struct ProfileView: View {
 
     // MARK: 档案
     private var archivesView: some View {
-        ScrollView {
+        let items: [Profile] = store.profiles
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     SectionTitle(icon: "", title: "命主档案")
@@ -45,7 +46,7 @@ struct ProfileView: View {
                         Label("添加", systemImage: "plus").font(.subheadline).foregroundColor(.cinnabar)
                     }
                 }
-                if store.profiles.isEmpty {
+                if items.isEmpty {
                     VStack(spacing: 10) {
                         Image(systemName: "person.badge.plus").font(.largeTitle).foregroundColor(.ink3)
                         Text("还没有档案").font(.headline).foregroundColor(.ink2)
@@ -54,7 +55,7 @@ struct ProfileView: View {
                     .frame(maxWidth: .infinity, minHeight: 200)
                     .softCard()
                 } else {
-                    ForEach(store.profiles) { p in
+                    ForEach(items) { p in
                         HStack(spacing: 12) {
                             SealIcon(text: p.gender == "男" ? "乾" : "坤", tint: .cinnabar, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
@@ -76,22 +77,23 @@ struct ProfileView: View {
 
     // MARK: 历史
     private var historyView: some View {
-        ScrollView {
+        let items: [AnalysisRecord] = store.records
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     SectionTitle(icon: "", title: "解读记录", tint: .jade)
                     Spacer()
-                    if !store.records.isEmpty {
+                    if !items.isEmpty {
                         Button("清空") { store.clearAllRecords() }.font(.subheadline).foregroundColor(.ink3)
                     }
                 }
-                if store.records.isEmpty {
+                if items.isEmpty {
                     VStack(spacing: 10) {
                         Image(systemName: "clock.arrow.circlepath").font(.largeTitle).foregroundColor(.ink3)
                         Text("还没有解读记录").font(.subheadline).foregroundColor(.ink3)
                     }.frame(maxWidth: .infinity, minHeight: 200).softCard()
                 } else {
-                    ForEach(store.records) { r in
+                    ForEach(items) { r in
                         NavigationLink {
                             HistoryDetailView(record: r)
                         } label: {
