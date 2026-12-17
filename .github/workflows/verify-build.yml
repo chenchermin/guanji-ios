@@ -17,8 +17,9 @@ jobs:
 
       - name: Select Xcode 26 & verify SDK
         run: |
-          # macos-15 默认 16.4，显式选中预装的 Xcode 26.x（通配符匹配各变体）
-          XCODE26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          # macos-15 默认 16.4，显式选中预装的 Xcode 26.x
+          # 优先稳定版 26.2/26.1，避开 beta（26.3 可能有编译器 bug）
+          XCODE26=$(ls -d /Applications/Xcode_26.2*.app /Applications/Xcode_26.1*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$XCODE26" ]; then
             echo "选中: $XCODE26"
             sudo xcode-select -s "$XCODE26/Contents/Developer"
