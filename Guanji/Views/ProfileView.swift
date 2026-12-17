@@ -54,7 +54,8 @@ struct ProfileView: View {
                     .frame(maxWidth: .infinity, minHeight: 200)
                     .softCard()
                 } else {
-                    ForEach(Array(store.profiles), id: \Profile.id) { p in
+                    ForEach(store.profiles.indices, id: \.self) { i in
+                        let p = store.profiles[i]
                         HStack(spacing: 12) {
                             SealIcon(text: p.gender == "男" ? "乾" : "坤", tint: .cinnabar, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
@@ -91,7 +92,8 @@ struct ProfileView: View {
                         Text("还没有解读记录").font(.subheadline).foregroundColor(.ink3)
                     }.frame(maxWidth: .infinity, minHeight: 200).softCard()
                 } else {
-                    ForEach(Array(store.records), id: \AnalysisRecord.id) { r in
+                    ForEach(store.records.indices, id: \.self) { i in
+                        let r = store.records[i]
                         NavigationLink {
                             HistoryDetailView(record: r)
                         } label: {
