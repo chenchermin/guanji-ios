@@ -55,8 +55,7 @@ struct CalendarView: View {
                         }
                     }
                     .padding()
-                    .background(Color.cardBg).cornerRadius(16)
-                    .shadow(color: .ink.opacity(0.06), radius: 6)
+                    .glassCard(cornerRadius: 16)
 
                     // 选中日详情（本地排盘）
                     VStack(alignment: .leading, spacing: 12) {
@@ -92,7 +91,7 @@ struct CalendarView: View {
                 }
                 .padding()
             }
-            .background(Color.paper.ignoresSafeArea())
+            .background(AmbientBackground())
             .navigationDestination(item: $activeAnalysis) { AnalysisView(type: $0) }
         }
     }

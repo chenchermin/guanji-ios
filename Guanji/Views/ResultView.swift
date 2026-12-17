@@ -40,7 +40,7 @@ struct ResultView: View {
                                 .frame(width: 20, height: 20).background(Color.purple).cornerRadius(6)
                             Text(question).font(.subheadline).foregroundColor(.ink2)
                         }
-                        .padding(12).background(Color.paper).cornerRadius(12)
+                        .padding(12).glassCard(cornerRadius: 12)
                     }
 
                     if content.isEmpty {
@@ -49,9 +49,7 @@ struct ResultView: View {
                         MarkdownView(text: content)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
-                            .background(Color.cardBg)
-                            .cornerRadius(16)
-                            .shadow(color: .ink.opacity(0.06), radius: 6, x: 0, y: 2)
+                            .glassCard(cornerRadius: 16)
                     }
 
                     // 历史追问
@@ -64,7 +62,7 @@ struct ResultView: View {
                                 Text(h.q).font(.subheadline).foregroundColor(.ink2)
                             }
                             MarkdownView(text: h.a)
-                                .padding(14).background(Color.cardBg).cornerRadius(14)
+                                .padding(14).glassCard(cornerRadius: 14)
                         }
                     }
 
@@ -80,7 +78,7 @@ struct ResultView: View {
                                 LoadingView(message: "观己正在深入推演…")
                             } else {
                                 MarkdownView(text: followUpAnswer)
-                                    .padding(14).background(Color.cardBg).cornerRadius(14)
+                                    .padding(14).glassCard(cornerRadius: 14)
                             }
                         }
                     }
@@ -110,7 +108,7 @@ struct ResultView: View {
                 }
                 .padding()
             }
-            .background(Color.paper.ignoresSafeArea())
+            .background(AmbientBackground())
             .navigationTitle("解读")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

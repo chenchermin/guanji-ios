@@ -62,7 +62,7 @@ struct AnalysisView: View {
                                     }
                                     Spacer()
                                 }
-                                .padding(12).background(Color.cardBg).cornerRadius(12)
+                                .padding(12).glassCard(cornerRadius: 12)
                             }
                             .buttonStyle(.plain)
                         }
@@ -72,7 +72,7 @@ struct AnalysisView: View {
                         Text("还没有档案").font(.headline).foregroundColor(.ink)
                         Text("请到「我的 → 档案管理」添加出生信息，分析会更精准。").font(.subheadline).foregroundColor(.ink3)
                     }
-                    .padding().background(Color.paper2).cornerRadius(12)
+                    .padding().glassCard(cornerRadius: 12)
                 }
 
                 // 问题输入
@@ -81,8 +81,7 @@ struct AnalysisView: View {
                     TextEditor(text: $question)
                         .frame(minHeight: 90)
                         .padding(8)
-                        .background(Color.cardBg)
-                        .cornerRadius(12)
+                        .glassCard(cornerRadius: 12)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.ink.opacity(0.1), lineWidth: 1))
                 }
 
@@ -120,7 +119,7 @@ struct AnalysisView: View {
             }
             .padding()
         }
-        .background(Color.paper.ignoresSafeArea())
+        .background(AmbientBackground())
         .navigationTitle(type.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showResult) {

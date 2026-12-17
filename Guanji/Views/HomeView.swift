@@ -68,8 +68,7 @@ struct HomeView: View {
                                             }
                                             Spacer(minLength: 0)
                                         }
-                                        .padding(12).background(Color.cardBg).cornerRadius(14)
-                                        .shadow(color: .ink.opacity(0.05), radius: 4, x: 0, y: 2)
+                                        .padding(12).glassCard(cornerRadius: 14)
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -92,7 +91,7 @@ struct HomeView: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(12).background(Color.cardBg).cornerRadius(14)
+                        .padding(12).glassCard(cornerRadius: 14)
                     }
 
                     // 未建档案提示
@@ -103,14 +102,14 @@ struct HomeView: View {
                                 Text("还没有命主档案，点此添加出生信息").font(.subheadline).foregroundColor(.ink2)
                                 Spacer()
                             }
-                            .padding().background(Color.paper2).cornerRadius(12)
+                            .padding().glassCard(cornerRadius: 12)
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding()
             }
-            .background(Color.paper.ignoresSafeArea())
+            .background(AmbientBackground())
             .navigationDestination(item: $activeAnalysis) { type in
                 AnalysisView(type: type)
             }

@@ -33,16 +33,27 @@ env:
 jobs:
   build:
     name: Archive & Export IPA
-    runs-on: macos-13   # Intel runner，兼容性最佳，自带 Xcode 14+/15+
+    # 需 Xcode 26+（iOS 26 SDK）才能编译 Liquid Glass 液态玻璃 API
+    runs-on: macos-15
 
     steps:
       # ---------- 1. 拉取代码 ----------
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ---------- 2. 选择 Xcode 版本 ----------
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+      # ---------- 2. 选择 Xcode 版本（锁定支持 iOS 26 SDK 的 Xcode 26）----------
+      - name: Select Xcode 26
+        run: |
+          # 优先选择 Xcode 26，确保 iOS 26 SDK（Liquid Glass）可用
+          if [ -d "/Applications/Xcode_26.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer
+          elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          fi
+          echo "=== 已选 Xcode ==="
+          xcodebuild -version
+          echo "=== 可用 SDK ==="
+          xcodebuild -showsdks
 
       - name: Show Xcode & SDK
         run: |

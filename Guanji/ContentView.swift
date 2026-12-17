@@ -42,13 +42,12 @@ struct StudyView: View {
                             }
                             Text(item.2).font(.subheadline).foregroundColor(.ink2).lineSpacing(4)
                         }
-                        .padding(16).background(Color.cardBg).cornerRadius(16)
-                        .shadow(color: .ink.opacity(0.05), radius: 4)
+                        .padding(16).glassCard(cornerRadius: 16)
                     }
                 }
                 .padding()
             }
-            .background(Color.paper.ignoresSafeArea())
+            .background(AmbientBackground())
             .navigationTitle("学习").navigationBarTitleDisplayMode(.inline)
         }
     }

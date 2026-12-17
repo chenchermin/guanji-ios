@@ -22,7 +22,7 @@ struct ProfileView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
-            .background(Color.paper.ignoresSafeArea())
+            .background(AmbientBackground())
             .navigationTitle("我的")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $editingProfile) { p in
@@ -66,7 +66,7 @@ struct ProfileView: View {
                             Button { editingProfile = p } label: { Image(systemName: "square.and.pencil").foregroundColor(.ink3) }
                             Button { store.deleteProfile(p) } label: { Image(systemName: "trash").foregroundColor(.cinnabar.opacity(0.7)) }
                         }
-                        .padding(12).background(Color.cardBg).cornerRadius(14)
+                        .padding(12).glassCard(cornerRadius: 14)
                     }
                 }
             }
@@ -108,7 +108,7 @@ struct ProfileView: View {
                                 Spacer()
                                 Text(shortDate(r.createdAt)).font(.caption2).foregroundColor(.ink3)
                             }
-                            .padding(12).background(Color.cardBg).cornerRadius(14)
+                            .padding(12).glassCard(cornerRadius: 14)
                         }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing) {
@@ -149,14 +149,14 @@ struct ProfileView: View {
                         Link("没有 Key？前往 DeepSeek 开放平台申请 →", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
                             .font(.caption).foregroundColor(.cinnabar)
                     }
-                    .padding(14).background(Color.cardBg).cornerRadius(14)
+                    .padding(14).glassCard(cornerRadius: 14)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("观己 · 个人自用版").font(.headline).foregroundColor(.ink)
                     Text("所有数据仅保存在本机，不会上传。命理解读仅供自我探索参考，请理性看待，命由己造。")
                         .font(.caption).foregroundColor(.ink3)
                 }
-                .padding().background(Color.paper2).cornerRadius(12)
+                .padding().glassCard(cornerRadius: 12)
             }
             .padding()
         }
@@ -250,10 +250,10 @@ struct HistoryDetailView: View {
     var body: some View {
         ScrollView {
             MarkdownView(text: record.result)
-                .padding().background(Color.cardBg).cornerRadius(16)
+                .padding().glassCard(cornerRadius: 16)
                 .padding()
         }
-        .background(Color.paper.ignoresSafeArea())
+        .background(AmbientBackground())
         .navigationTitle(record.title).navigationBarTitleDisplayMode(.inline)
     }
 }

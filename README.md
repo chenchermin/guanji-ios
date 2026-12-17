@@ -3,6 +3,7 @@
 一款**个人自用、无商业化**的 iOS 命理分析工具。核心是接入 **DeepSeek**，由 AI 用白话解读八字、合盘、六爻、奇门等；内置干支排盘引擎做本地参考。所有数据仅存本机，不联网上传。
 
 > 📌 **新增**
+> - **🪟 Liquid Glass 液态玻璃（v1.1）**：全 App 升级到 Apple 新设计语言——iOS 26/27 上为真·液态玻璃（折射、高光、随滚动变形），低版本系统自动回退到毛玻璃。需 **Xcode 26+** 编译。见 `Guanji/Theme/LiquidGlass.swift`。
 > - **AI 解析增强 v2**：专业分析框架（格局/十神/宫位/大运流年）、典籍引文、多轮追问。见 `Guanji/Services/PromptTemplates.swift`。
 > - **GitHub 自动打包 IPA**：无需本机 Xcode，云端签名导出。详见 [GITHUB_BUILD.md](GITHUB_BUILD.md)。
 > - **WorkBuddy 命理 Skill**：已安装为 `guanji-divination`，可在对话里直接做专业分析；分发包 `guanji-divination.zip`。
@@ -30,7 +31,9 @@
 ## 🚀 如何用 Xcode 打开并安装到自己的 iPhone
 
 ### 1. 用 Xcode 打开工程
-双击 `观己.xcodeproj`（Xcode 15+ / iOS 17+）。若提示选择 Scheme，选 `Guanji`。
+双击 `观己.xcodeproj` 用 **Xcode 26+** 打开。若提示选择 Scheme，选 `Guanji`。
+
+> ⚠️ **关于液态玻璃**：要看到 iOS 26/27 上的真·液态玻璃效果，必须用 **Xcode 26+（含 iOS 26 SDK）** 编译。用旧版 Xcode 也能编译运行，但会自动回退到毛玻璃样式（代码里用 `#available(iOS 26, *)` 做了兼容处理，不会报错）。你的手机是 iOS 27，装 Xcode 26 即可获得完整效果。
 
 ### 2. 配置签名（关键，自用免费）
 1. 选中左侧工程 `Guanji` → TARGETS → `Guanji` → **Signing & Capabilities**。
@@ -67,6 +70,7 @@
     ├── GuanjiApp.swift        App 入口
     ├── ContentView.swift      底部 Tab + 学习页
     ├── Theme/Theme.swift      新东方美学配色与样式
+    ├── Theme/LiquidGlass.swift  Liquid Glass 液态玻璃封装 + 光晕背景
     ├── Models/
     │   ├── Models.swift       档案/记录/分析类型/四柱模型
     │   └── Store.swift        本地存储（UserDefaults）
@@ -91,6 +95,8 @@
 - **网络错误 / 401**：检查 Key 是否正确、是否复制了前后空格，以及账户是否有余额。
 - **排盘时间不准**：八字以时辰为柱，出生时间误差尽量控制在半小时内；本排盘为节气近似算法，仅作参考。
 - **繁复 Markdown 显示**：结果页用系统 AttributedString 渲染基础 Markdown，复杂表格可能以纯文本呈现，不影响阅读。
+- **看不到液态玻璃效果**：确认用 Xcode 26+ 编译，且真机系统为 iOS 26+。旧 Xcode/旧系统会回退到毛玻璃（正常现象）。
+- **想调整玻璃质感**：编辑 `Theme/LiquidGlass.swift` 的 `glassCard()`、`AmbientBackground`（光晕强度）。
 - **想改配色**：编辑 `Theme/Theme.swift` 里的色值即可（朱砂、鎏金、青玉等）。
 - **想改 Prompt / 分析角度**：编辑 `Services/PromptTemplates.swift`，可定制口吻、篇幅与解读结构。
 

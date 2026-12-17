@@ -32,15 +32,13 @@ extension Font {
     }
 }
 
-// 全局卡片样式
+// 全局卡片样式（升级为 Liquid Glass：iOS 26+ 原生玻璃，低版本回退）
 struct SoftCard: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Color.cardBg)
-            .cornerRadius(16)
-            .shadow(color: Color.ink.opacity(0.07), radius: 8, x: 0, y: 3)
+            .glassCard(cornerRadius: 16)
     }
 }
 
