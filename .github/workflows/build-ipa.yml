@@ -34,8 +34,9 @@ jobs:
   build:
     name: Archive & Export IPA
     # 需 Xcode 26+（iOS 26 SDK）才能编译 Liquid Glass 液态玻璃 API
-    # macos-26 默认 Xcode 26.4.1 + iOS 26.5 SDK；macos-15 仅 16.4，无法编译液态玻璃
-    runs-on: macos-26
+    # macos-15 稳定可分配到 runner，且预装 Xcode 26.x（需显式选中，默认是 16.4）
+    # macos-26 / macos-13 在免费账户上分配不到 runner，勿用
+    runs-on: macos-15
 
     steps:
       # ---------- 1. 拉取代码 ----------
@@ -45,12 +46,14 @@ jobs:
       # ---------- 2. 选择 Xcode 版本（锁定支持 iOS 26 SDK 的 Xcode 26）----------
       - name: Select Xcode 26
         run: |
-          # macos-26 runner 默认 Xcode 即 26.4.1（含 iOS 26 SDK）
-          # 兜底：显式寻找任意 Xcode_26*.app
-          if [ -d "/Applications/Xcode_26.app/Contents/Developer" ]; then
-            sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer
-          elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
-            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          # macos-15 默认 Xcode.app 是 16.4，需显式选中预装的 Xcode 26.x
+          # 用通配符匹配任意 Xcode_26*.app（26.0.1/26.1.1/26.2/26.3 等变体）
+          XCODE26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE26" ]; then
+            echo "选中: $XCODE26"
+            sudo xcode-select -s "$XCODE26/Contents/Developer"
+          else
+            echo "⚠️ 未找到 Xcode_26*.app，尝试 setup-xcode 安装"
           fi
           echo "=== 已选 Xcode ==="
           xcodebuild -version
