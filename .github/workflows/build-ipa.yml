@@ -33,7 +33,7 @@ env:
 jobs:
   build:
     name: Archive & Export IPA
-    runs-on: macos-14   # 自带 Xcode 15+，足够编译 iOS 17 工程
+    runs-on: macos-13   # Intel runner，兼容性最佳，自带 Xcode 14+/15+
 
     steps:
       # ---------- 1. 拉取代码 ----------
