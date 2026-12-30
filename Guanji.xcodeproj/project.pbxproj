@@ -23,6 +23,8 @@
 		00000000000000000000001C /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001B /* CalendarView.swift */; };
 		00000000000000000000001E /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* ProfileView.swift */; };
 		000000000000000000000020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001F /* Assets.xcassets */; };
+		000000000000000000000031 /* LiuyaoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000030 /* LiuyaoEngine.swift */; };
+		000000000000000000000033 /* LiuyaoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000032 /* LiuyaoView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +45,8 @@
 		00000000000000000000001D /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		00000000000000000000001F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000021 /* Guanji.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Guanji.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000030 /* LiuyaoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiuyaoEngine.swift; sourceTree = "<group>"; };
+		000000000000000000000032 /* LiuyaoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiuyaoView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +90,7 @@
 				000000000000000000000009 /* DeepSeekService.swift */,
 				00000000000000000000000B /* PromptTemplates.swift */,
 				00000000000000000000000D /* BaziCalculator.swift */,
+				000000000000000000000030 /* LiuyaoEngine.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -108,6 +113,7 @@
 				000000000000000000000019 /* HomeView.swift */,
 				00000000000000000000001B /* CalendarView.swift */,
 				00000000000000000000001D /* ProfileView.swift */,
+				000000000000000000000032 /* LiuyaoView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -201,6 +207,8 @@
 				00000000000000000000001A /* HomeView.swift in Sources */,
 				00000000000000000000001C /* CalendarView.swift in Sources */,
 				00000000000000000000001E /* ProfileView.swift in Sources */,
+				000000000000000000000031 /* LiuyaoEngine.swift in Sources */,
+				000000000000000000000033 /* LiuyaoView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

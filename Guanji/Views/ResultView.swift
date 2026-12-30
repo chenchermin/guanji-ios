@@ -11,6 +11,9 @@ struct ResultView: View {
     var analysisDate: Date? = nil
     /// 与 AnalysisView 共享的记录 ID：追问写回同一条，重开历史可见
     @Binding var recordID: UUID?
+    /// 初版流式生成中，允许在结果页直接停止
+    var isGenerating: Bool = false
+    var stopAction: (() -> Void)? = nil
 
     @State private var saved = false
 
@@ -40,7 +43,7 @@ struct ResultView: View {
                     if !question.isEmpty {
                         HStack(alignment: .top, spacing: 8) {
                             Text("问").font(.caption2.weight(.bold)).foregroundColor(.white)
-                                .frame(width: 20, height: 20).background(Color.purple).cornerRadius(6)
+                                .frame(width: 20, height: 20).background(Color.cinnabar).cornerRadius(6)
                             Text(question).font(.subheadline).foregroundColor(.ink2)
                         }
                         .padding(12).glassCard(cornerRadius: 12)
@@ -95,12 +98,20 @@ struct ResultView: View {
                                 TextField("针对上面解读继续提问…", text: $followUp, axis: .vertical)
                                     .lineLimit(1...4)
                                     .textFieldStyle(.roundedBorder)
-                                Button {
-                                    sendFollowUp()
-                                } label: {
-                                    Image(systemName: "arrow.up.circle.fill").font(.title2).foregroundColor(.cinnabar)
+                                if followUpLoading {
+                                    Button {
+                                        task?.cancel()
+                                        followUpLoading = false
+                                    } label: {
+                                        Image(systemName: "stop.circle.fill").font(.title2).foregroundColor(.ink3)
+                                    }
+                                    .accessibilityLabel("停止生成")
+                                } else {
+                                    Button { sendFollowUp() } label: {
+                                        Image(systemName: "arrow.up.circle.fill").font(.title2).foregroundColor(.cinnabar)
+                                    }
+                                    .disabled(followUp.trimmingCharacters(in: .whitespaces).isEmpty || !store.hasKey)
                                 }
-                                .disabled(followUp.trimmingCharacters(in: .whitespaces).isEmpty || followUpLoading || !store.hasKey)
                             }
                             Text("例如：能再说说事业吗？/ 我该选哪个方向？/ 结合明年流年呢？")
                                 .font(.caption2).foregroundColor(.ink3)
@@ -119,6 +130,12 @@ struct ResultView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 16) {
+                        if isGenerating {
+                            Button { stopAction?() } label: {
+                                Image(systemName: "stop.circle.fill").foregroundColor(.ink3)
+                            }
+                            .accessibilityLabel("停止生成")
+                        }
                         Button {
                             let av = UIActivityViewController(activityItems: [fullText], applicationActivities: nil)
                             if let window = UIApplication.shared.connectedScenes.first as? UIWindowScene,
@@ -195,26 +212,32 @@ struct ResultView: View {
         followUp = ""
 
         let system = PromptTemplates.followUpSystemPrompt(previous: content)
-        let user = asked
+        var messages: [[String: String]] = [["role": "system", "content": system]]
+        for conv in history {
+            messages.append(["role": "user", "content": conv.question])
+            messages.append(["role": "assistant", "content": conv.answer])
+        }
+        messages.append(["role": "user", "content": asked])
         let model = store.model
         let key = store.apiKey
 
         task = Task { @MainActor in
             do {
-                let stream = DeepSeekService.shared.stream(system: system, user: user, model: model, key: key)
+                let stream = DeepSeekService.shared.stream(messages: messages, model: model, key: key)
                 for try await chunk in stream {
                     if Task.isCancelled { break }
                     followUpAnswer += chunk
                 }
                 followUpLoading = false
-                if !Task.isCancelled && !followUpAnswer.isEmpty {
+                if Task.isCancelled { return }
+                if !followUpAnswer.isEmpty {
                     history.append(Conversation(question: asked, answer: followUpAnswer))
                     followUpAnswer = ""
                     persistConversations()
                 }
             } catch {
                 followUpLoading = false
-                followUpError = error.localizedDescription
+                if !Task.isCancelled { followUpError = error.localizedDescription }
             }
         }
     }

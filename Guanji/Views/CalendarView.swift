@@ -130,7 +130,7 @@ struct CalendarView: View {
     }
     private func lunarHint(for d: Date) -> String {
         let chart = BaziCalculator.calculate(date: d, hour: 12, minute: 0)
-        let solar = solarTermName(for: d)
+        let solar = BaziCalculator.solarTermName(for: d)
         if let s = solar { return s }
         return "\(chart.day.gan)\(chart.day.zhi)"
     }
@@ -138,14 +138,5 @@ struct CalendarView: View {
     private func dayAccessibilityLabel(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "M月d日"; f.locale = Locale(identifier: "zh_CN")
         return "\(f.string(from: d))，\(lunarHint(for: d))"
-    }
-    private func solarTermName(for d: Date) -> String? {
-        let comps = cal.dateComponents([.month,.day], from: d)
-        let terms: [(Int,Int,String)] = [(2,4,"立春"),(3,6,"惊蛰"),(4,5,"清明"),(5,6,"立夏"),(6,6,"芒种"),
-            (7,7,"小暑"),(8,7,"立秋"),(9,8,"白露"),(10,8,"寒露"),(11,7,"立冬"),(12,7,"大雪"),(1,6,"小寒"),
-            (2,19,"雨水"),(3,21,"春分"),(4,20,"谷雨"),(5,21,"小满"),(6,21,"夏至"),(7,23,"大暑"),
-            (8,23,"处暑"),(9,23,"秋分"),(10,24,"霜降"),(11,22,"小雪"),(12,22,"冬至"),(1,20,"大寒")]
-        for t in terms where t.0 == comps.month && t.1 == comps.day { return t.2 }
-        return nil
     }
 }

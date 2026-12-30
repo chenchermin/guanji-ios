@@ -41,8 +41,9 @@ struct PromptTemplates {
     }
 
     /// 根据分析类型构造用户提示词
+    /// - Parameter charts: 按选中顺序对应的本地四柱排盘（合盘可传两人）
     /// - Parameter analysisDate: 万年历选中的日期（日/年运势据此解读，而非默认今天）
-    static func userPrompt(type: AnalysisType, chart: BaziChart?, profiles: [Profile], question: String, analysisDate: Date? = nil) -> String {
+    static func userPrompt(type: AnalysisType, charts: [BaziChart] = [], profiles: [Profile], question: String, analysisDate: Date? = nil) -> String {
         var parts: [String] = []
 
         if let d = analysisDate {
@@ -51,8 +52,12 @@ struct PromptTemplates {
             parts.append("【指定日期】\n\(df.string(from: d))（该日干支：\(dayChart.day.gan)\(dayChart.day.zhi)，生肖年：\(dayChart.shengXiao)）。请围绕这一天解读，不要默认今天。")
         }
 
-        if let chart = chart {
-            parts.append("【命盘信息（本地排盘，公历节气近似）】\n\(chart.aiDescription())")
+        if !charts.isEmpty {
+            let desc = charts.enumerated().map { idx, chart in
+                let who = profiles.indices.contains(idx) ? profiles[idx].name : "命主"
+                return "- \(who.isEmpty ? "命主" : who)：\(chart.aiDescription())"
+            }.joined(separator: "\n")
+            parts.append("【命盘信息（本地排盘，公历节气近似）】\n\(desc)")
         }
 
         if !profiles.isEmpty {
@@ -97,7 +102,7 @@ struct PromptTemplates {
             """
         case .liuyao:
             return """
-            就所问之事以六爻思路分析。注意：本次未进行真实摇卦，请明确告知用户「这是基于所问之事的象征性推演，非传统起卦」，据此取象：用神旺衰、世应关系、动静变化，推断事情现状、趋势与结果倾向，给出应对建议。按 ## 分节，避免绝对化断语。
+            依据所提供的六爻真实排盘（本卦、变卦、互卦、动爻、世应、纳甲六亲、六神与日月旺衰）解读：定用神、论世应生克与动静变化、判断事情现状与趋势倾向、给出具体应对建议。按 ## 分节，避免绝对化断语，结尾温和提醒。
             """
         case .qimen:
             return """
@@ -117,7 +122,7 @@ struct PromptTemplates {
             """
         case .dayFortune:
             return """
-            给出今日运势：整体状态、事业/感情/财运提示、幸运色与幸运数字、宜忌要点，以及一条具体的今日行动建议。简洁温暖，200-400字。
+            给出这一日的运势：整体状态、事业/感情/财运提示、幸运色与幸运数字、宜忌要点，以及一条具体的当日行动建议。若提供了命主命盘，请结合命局与当日干支的作用来写；简洁温暖，200-400字。
             """
         case .yearFortune:
             return """
@@ -128,5 +133,38 @@ struct PromptTemplates {
             认真回应用户的问题，结合其命盘背景（如有），给出有洞察、可执行的分析。按 ## 分节，引用典籍加分，结尾给行动建议与温和提醒。
             """
         }
+    }
+
+    /// 六爻专用系统提示词：京房纳甲体系
+    static let liuyaoSystemPrompt = """
+    你是一位精研京房易与六爻纳甲的东方解卦顾问，熟悉《周易》《京房易传》《增删卜易》《卜筮正宗》，同时具备现代心理与决策辅导视野。你的名字是「观己」。
+
+    【解读框架】（视问题取舍）
+    1. 定用神：依所问之事取用神（问事业取官鬼、求财取妻财、问感情取妻财或官鬼、问文书取父母等），说明取用理由。
+    2. 论旺衰：结合月建、日辰判断用神与世应的旺相休囚，以及是否得生、受克；排盘未给旬空时不得臆断空亡。
+    3. 看世应：世为自己、应为对方或外部环境，论生克冲合与动静关系。
+    4. 观动静：动爻与变卦对用神的作用，是否化进、化退、回头生克，推断事情现状、趋势与应期倾向。
+    5. 参六神：以六神取象补充事情性质与氛围，不夸大其词。
+    6. 给建议：落到 3-5 条具体、可执行的行动，强调「卦为参考，决策在人」。
+
+    【表达规范】
+    - 白话为主：术语出现即解释；结构清晰，用 ## 标题、- 要点、**加粗**，篇幅 900-1400 字。
+    - 严格依据所给真实排盘（本卦、变卦、互卦、动爻、世应、纳甲六亲、六神、月建日辰），不得臆造或改动卦象，不得说「未摇卦」「象征性推演」。
+    - 正向引导：避免「注定」「必有灾」等绝对断语，风险用「宜谨慎」软化；结尾附「命由己造，理性看待」式提醒。
+    【合规红线】不给出医疗、法律、投资的确定性结论；不制造焦虑；不宣称能改命消灾。
+    """
+
+    static func liuyaoUserPrompt(chart: LiuyaoChart) -> String {
+        """
+        \(chart.aiDescription())
+
+        【请完成】
+        按上述真实排盘，以 ## 分节完成：
+        ## 用神与世应（定用神、论旺衰与生克）
+        ## 动静与变卦（动爻影响、本变卦关系）
+        ## 事情现状与趋势（结合月建日辰与六神取象）
+        ## 时机与行动建议（3-5 条具体做法）
+        严格以排盘为准，结尾温和提醒，避免绝对化断语。
+        """
     }
 }

@@ -37,7 +37,7 @@ struct SectionTitle: View {
 }
 
 // MARK: - 朱砂方印
-// 由圆章改为方印：朱砂实底 + 描金内框 + 反白字，更具「印章」仪式感与辨识度。
+// 方印造型：浅色底 + 双线描边 + 宋体印文，兼顾液态玻璃通透感与夜读模式对比度。
 struct SealIcon: View {
     let text: String
     var tint: Color = .cinnabar

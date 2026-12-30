@@ -3,17 +3,28 @@ import SwiftUI
 // MARK: - 首页
 struct HomeView: View {
     @EnvironmentObject var store: Store
-    @State private var activeAnalysis: AnalysisType? = nil
+    @State private var activeDestination: Destination? = nil
     @State private var showingProfileSetup = false
     @State private var showAllTools = false
 
-    // 首屏仅呈现高频主行动（削减决策点）
-    private let primary: [AnalysisType] = [.bazi, .dayFortune, .loveMatch, .custom]
+    private enum Destination: Identifiable {
+        case analysis(AnalysisType)
+        case liuyao
+        var id: String {
+            switch self {
+            case .analysis(let t): return "analysis.\(t.rawValue)"
+            case .liuyao: return "liuyao"
+            }
+        }
+    }
+
+    // 首屏呈现高频主行动（含真实起卦的六爻）
+    private let primary: [AnalysisType] = [.bazi, .dayFortune, .liuyao, .custom]
     // 折叠区：其余解读与工具
     private let moreGroups: [(String, [AnalysisType])] = [
         ("看自己", [.ziwei, .yearFortune]),
-        ("看他人", [.socialMatch]),
-        ("问结果", [.liuyao, .qimen]),
+        ("看他人", [.loveMatch, .socialMatch]),
+        ("问结果", [.qimen]),
         ("生活工具", [.naming, .dream, .fengshui])
     ]
 
@@ -28,10 +39,8 @@ struct HomeView: View {
                             Text("读懂自己，看清前路").font(.caption).foregroundColor(.ink3)
                         }
                         Spacer()
-                        NavigationLink { ProfileView() } label: {
-                            Image(systemName: "person.circle").font(.title2).foregroundColor(.ink2)
-                        }
-                        .accessibilityLabel("我的")
+                        Text(todayString)
+                            .font(.caption).foregroundColor(.ink3)
                     }
                     .padding(.top, 4)
 
@@ -51,7 +60,7 @@ struct HomeView: View {
                         Text("静下心，问自己真正想问的事。观己在此，陪你一起看清。")
                             .font(.subheadline).foregroundColor(.white.opacity(0.9))
                         Button {
-                            activeAnalysis = .dayFortune
+                            activeDestination = .analysis(.dayFortune)
                         } label: {
                             Text("看看今日运势 →").font(.subheadline.weight(.semibold)).foregroundColor(.white)
                                 .padding(.horizontal, 14).padding(.vertical, 7)
@@ -67,7 +76,9 @@ struct HomeView: View {
                         SectionTitle(icon: "", title: "从这里开始")
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                             ForEach(primary) { type in
-                                Button { activeAnalysis = type } label: {
+                                Button {
+                                    activeDestination = (type == .liuyao) ? .liuyao : .analysis(type)
+                                } label: {
                                     VStack(alignment: .leading, spacing: 10) {
                                         SealIcon(text: type.icon, tint: type.tint, size: 46)
                                         Text(type.rawValue).font(.song(18, weight: .semibold)).foregroundColor(.ink)
@@ -105,7 +116,9 @@ struct HomeView: View {
                                         Text(group.0).font(.caption.weight(.semibold)).foregroundColor(.ink3)
                                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                                             ForEach(group.1) { type in
-                                                Button { activeAnalysis = type } label: {
+                                                Button {
+                                                    activeDestination = (type == .liuyao) ? .liuyao : .analysis(type)
+                                                } label: {
                                                     HStack(spacing: 10) {
                                                         SealIcon(text: type.icon, tint: typeTint(type), size: 36)
                                                         Text(type.rawValue).font(.subheadline).foregroundColor(.ink)
@@ -126,8 +139,11 @@ struct HomeView: View {
                 .padding()
             }
             .background(AmbientBackground())
-            .navigationDestination(item: $activeAnalysis) { type in
-                AnalysisView(type: type)
+            .navigationDestination(item: $activeDestination) { dest in
+                switch dest {
+                case .analysis(let type): AnalysisView(type: type)
+                case .liuyao: LiuyaoView()
+                }
             }
             .sheet(isPresented: $showingProfileSetup) {
                 ProfileEditView(profile: Profile()) { store.addProfile($0) }
@@ -176,7 +192,7 @@ struct HomeView: View {
         switch t {
         case .bazi: return "看清自己 找准方向"
         case .dayFortune: return "今天该如何自处"
-        case .loveMatch: return "看清缘分 判断走向"
+        case .liuyao: return "三钱起卦 依卦而论"
         case .custom: return "有任何想问的"
         default: return t.rawValue
         }

@@ -99,12 +99,3 @@ struct AmbientBackground: View {
         }
     }
 }
-
-// MARK: - 玻璃分隔线（用于卡片内部层次）
-struct GlassDivider: View {
-    var body: some View {
-        Rectangle()
-            .fill(LinearGradient(colors: [.clear, .ink.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing))
-            .frame(height: 0.5)
-    }
-}

@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - 八字排盘引擎（基于公历，含节气近似，个人自用参考）
+// MARK: - 八字排盘引擎（公历转干支，含节气近似，个人自用参考）
 struct BaziCalculator {
 
     static let gan = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"]
@@ -9,22 +9,57 @@ struct BaziCalculator {
     static let zhiWu = ["水","土","木","木","土","火","火","土","金","金","土","水"]
     static let shengXiao = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"]
 
-    /// 农历月 -> 寅月为第1个月的节气映射（简化：以公历节气日期近似）
-    /// 立春~惊蛰=寅月, 惊蛰~清明=卯月 ...
-    private static let solarTermMonthStart = [
-        (month: 2, day: 4),   // 立春 -> 寅
-        (month: 3, day: 6),   // 惊蛰 -> 卯
-        (month: 4, day: 5),   // 清明 -> 辰
-        (month: 5, day: 6),   // 立夏 -> 巳
-        (month: 6, day: 6),   // 芒种 -> 午
-        (month: 7, day: 7),   // 小暑 -> 未
-        (month: 8, day: 7),   // 立秋 -> 申
-        (month: 9, day: 8),   // 白露 -> 酉
-        (month: 10, day: 8),  // 寒露 -> 戌
-        (month: 11, day: 7),  // 立冬 -> 亥
-        (month: 12, day: 7),  // 大雪 -> 子
-        (month: 1, day: 6)    // 小寒 -> 丑
+    /// 21 世纪（2000-2099）二十四节气公历日期近似常数
+    /// day = floor(年份后两位 * 0.2422 + C) - floor((年份后两位 - 1) / 4)，误差通常 ±1 天
+    private static let termConstants: [(month: Int, day: Int, name: String, constant: Double)] = [
+        (1, 5,  "小寒", 5.4055), (1, 20, "大寒", 20.12),
+        (2, 4,  "立春", 3.87),   (2, 19, "雨水", 18.73),
+        (3, 5,  "惊蛰", 5.63),   (3, 20, "春分", 20.646),
+        (4, 4,  "清明", 4.81),   (4, 20, "谷雨", 20.1),
+        (5, 5,  "立夏", 5.52),   (5, 21, "小满", 21.04),
+        (6, 5,  "芒种", 5.83),   (6, 21, "夏至", 21.37),
+        (7, 7,  "小暑", 7.78),   (7, 22, "大暑", 22.85),
+        (8, 7,  "立秋", 7.5),    (8, 23, "处暑", 23.13),
+        (9, 7,  "白露", 7.94),   (9, 23, "秋分", 23.042),
+        (10, 8, "寒露", 8.73),   (10, 23,"霜降", 23.438),
+        (11, 7,"立冬", 7.18),    (11, 22,"小雪", 22.36),
+        (12, 7,"大雪", 7.09),    (12, 21,"冬至", 21.94)
     ]
+
+    /// 十二「节」与月支对应（寅月起于立春）
+    private static let monthJie: [(month: Int, name: String, zhiIndex: Int)] = [
+        (2, "立春", 2), (3, "惊蛰", 3), (4, "清明", 4), (5, "立夏", 5),
+        (6, "芒种", 6), (7, "小暑", 7), (8, "立秋", 8), (9, "白露", 9),
+        (10, "寒露", 10), (11, "立冬", 11), (12, "大雪", 0), (1, "小寒", 1)
+    ]
+
+    /// 返回指定公历日期交节的节气名
+    static func solarTermName(for date: Date) -> String? {
+        let cal = Calendar(identifier: .gregorian)
+        let comps = cal.dateComponents([.year, .month, .day], from: date)
+        guard let y = comps.year, let m = comps.month, let d = comps.day else { return nil }
+        for t in termConstants where t.month == m {
+            if termDay(year: y, constant: t.constant) == d { return t.name }
+        }
+        return nil
+    }
+
+    private static func termDay(year: Int, constant: Double) -> Int {
+        let y2 = Double(year % 100)
+        return Int(floor(y2 * 0.2422 + constant)) - Int(floor((y2 - 1) / 4))
+    }
+
+    private static func isAfterLiChun(year: Int, month: Int, day: Int) -> Bool {
+        let lichun = termDay(year: year, constant: 3.87)
+        return month > 2 || (month == 2 && day >= lichun)
+    }
+
+    private static func ganzhiMonthIndex(year: Int, month: Int, day: Int) -> Int {
+        guard let jie = monthJie.first(where: { $0.month == month }),
+              let tc = termConstants.first(where: { $0.name == jie.name }) else { return 1 }
+        let start = termDay(year: year, constant: tc.constant)
+        return day >= start ? jie.zhiIndex : (jie.zhiIndex - 1 + 12) % 12
+    }
 
     static func calculate(date: Date, hour: Int, minute: Int) -> BaziChart {
         let cal = Calendar(identifier: .gregorian)
@@ -33,62 +68,47 @@ struct BaziCalculator {
         let month = comps.month ?? 1
         let day = comps.day ?? 1
 
-        // 日柱：以 1900-01-01 为甲戌日(基准序号10) 起的儒略日推算
-        let jdn = julianDay(year: year, month: month, day: day)
-        let dayIndex = ((10 + (jdn - julianDay(year: 1900, month: 1, day: 1))) % 60 + 60) % 60
+        // 晚子时（23:00 起）日柱进次日，时干随次日日干起
+        let dayShift = hour >= 23 ? 1 : 0
+        let dayJDN = julianDay(year: year, month: month, day: day) + dayShift
+
+        // 日柱：以 1900-01-01 甲戌日（六十甲子序号 10）为基准
+        let dayIndex = ((10 + (dayJDN - julianDay(year: 1900, month: 1, day: 1))) % 60 + 60) % 60
         let dayGan = dayIndex % 10
         let dayZhi = dayIndex % 12
 
-        // 年柱：以立春为界
-        let beforeLiChun = (month < 2) || (month == 2 && day < 4)
-        let baziYear = beforeLiChun ? year - 1 : year
+        // 年柱：以立春分界
+        let baziYear = isAfterLiChun(year: year, month: month, day: day) ? year : year - 1
         let yearIndex = ((baziYear - 4) % 60 + 60) % 60
         let yearGan = yearIndex % 10
         let yearZhi = yearIndex % 12
 
-        // 月柱：按节气近似确定月支序号(寅=2起)，再由年干推月干
-        let monthZhiIdx = ganzhiMonthIndex(month: month, day: day)
-        let monthGanIdx = (yearGan % 5) * 2 + ((monthZhiIdx - 2 + 12) % 12)
-        let mg = monthGanIdx % 10
+        // 月柱：节气定月支，五虎遁定月干（甲己丙寅，基准须 +2）
+        let monthZhiIdx = ganzhiMonthIndex(year: year, month: month, day: day)
+        let monthGanIdx = ((yearGan % 5) * 2 + 2 + ((monthZhiIdx - 2 + 12) % 12)) % 10
 
-        // 时柱：23-1点为子时
+        // 时柱：23-1 点为子时，五鼠遁（甲己还加甲）
         let hourZhi = ((hour + 1) / 2) % 12
         let hourGan = ((dayGan % 5) * 2 + hourZhi) % 10
 
         let yP = Pillar(gan: gan[yearGan], zhi: zhi[yearZhi], ganWuXing: ganWu[yearGan], zhiWuXing: zhiWu[yearZhi])
-        let mP = Pillar(gan: gan[mg], zhi: zhi[monthZhiIdx], ganWuXing: ganWu[mg], zhiWuXing: zhiWu[monthZhiIdx])
+        let mP = Pillar(gan: gan[monthGanIdx], zhi: zhi[monthZhiIdx], ganWuXing: ganWu[monthGanIdx], zhiWuXing: zhiWu[monthZhiIdx])
         let dP = Pillar(gan: gan[dayGan], zhi: zhi[dayZhi], ganWuXing: ganWu[dayGan], zhiWuXing: zhiWu[dayZhi])
         let hP = Pillar(gan: gan[hourGan], zhi: zhi[hourZhi], ganWuXing: ganWu[hourGan], zhiWuXing: zhiWu[hourZhi])
 
-        // 五行统计
         var count: [String: Int] = ["木":0,"火":0,"土":0,"金":0,"水":0]
         for p in [yP, mP, dP, hP] {
             count[p.ganWuXing, default: 0] += 1
             count[p.zhiWuXing, default: 0] += 1
         }
 
-        // 生肖按立春年
         let animal = shengXiao[yearZhi]
-        let lunarDesc = "\(baziYear)年（立春后）· 节气近似排盘"
-
+        let lunarDesc = "\(baziYear)年（立春分界）· 节气近似排盘"
         return BaziChart(
             year: yP, month: mP, day: dP, hour: hP,
             lunarDate: lunarDesc, shengXiao: animal,
             wuXingCount: count
         )
-    }
-
-    /// 由公历月日推算地支序号（寅=2）
-    private static func ganzhiMonthIndex(month: Int, day: Int) -> Int {
-        // 先取公历月对应的基础支，再根据节气前后微调
-        // 公历2月立春后=寅(2),3月=卯(3)...1月小寒后=丑(1)
-        var idx = month % 12       // 2->2(寅) ... 12->0(子),1->1(丑)
-        // 若在节气日之前，则退回上一个月的支
-        for st in solarTermMonthStart where st.month == month {
-            if day < st.day { idx = (idx - 1 + 12) % 12 }
-            break
-        }
-        return idx
     }
 
     /// 儒略日数

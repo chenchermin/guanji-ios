@@ -8,25 +8,25 @@ struct AnalysisView: View {
     var analysisDate: Date? = nil
 
     @State private var question = ""
-    @State private var selectedProfileIDs: Set<UUID> = []
-    @State private var chart: BaziChart? = nil
+    /// 按用户点选顺序保存，合盘时决定「第一位 / 第二位」
+    @State private var selectedProfileIDs: [UUID] = []
+    @State private var charts: [BaziChart] = []
     @State private var answer = ""
     @State private var loading = false
     @State private var errorMessage: String? = nil
     @State private var showResult = false
     @State private var streamTask: Task<Void, Never>? = nil
-    /// 当前解读对应的记录 ID（用于把追问写回同一条记录）
     @State private var currentRecordID: UUID? = nil
 
-    private var candidates: [Profile] {
-        if type.needsPair { return Array(store.profiles.prefix(6)) }
-        return Array(store.profiles.prefix(1))
+    private var candidateItems: [Profile] { store.profiles.map { $0 } }
+
+    private var selectedProfiles: [Profile] {
+        selectedProfileIDs.compactMap { id in store.profiles.first { $0.id == id } }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                // 头部
                 HStack(spacing: 14) {
                     SealIcon(text: type.icon, tint: type.tint, size: 56)
                     VStack(alignment: .leading, spacing: 4) {
@@ -50,38 +50,36 @@ struct AnalysisView: View {
                     }
                 }
 
-                // 六爻 / 奇门：诚实说明为象征性推演，非传统起卦排盘
-                if type == .liuyao || type == .qimen {
+                if type == .qimen {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "info.circle").foregroundColor(.gold)
-                        Text("本次为基于你所问之事的象征性推演，非传统摇卦／排盘，结果供参考。")
+                        Text("奇门模块为基于所问之事的象征性趋势分析，非传统排局，结果供参考。")
                             .font(.caption).foregroundColor(.ink3)
                     }
                 }
 
-                // 选择档案
-                if !store.profiles.isEmpty {
+                if !candidateItems.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(icon: "", title: type.needsPair ? "选择两人（按顺序）" : "选择命主档案")
-                        ForEach(candidates) { p in
+                        SectionTitle(icon: "", title: type.needsPair ? "选择两人（按点选顺序）" : "选择命主档案")
+                        ForEach(candidateItems, id: \Profile.id) { (p: Profile) in
+                            let order = selectedProfileIDs.firstIndex(of: p.id)
                             Button {
-                                if type.needsPair {
-                                    if selectedProfileIDs.contains(p.id) {
-                                        selectedProfileIDs.remove(p.id)
-                                    } else if selectedProfileIDs.count < 2 {
-                                        selectedProfileIDs.insert(p.id)
-                                    }
-                                } else {
-                                    if selectedProfileIDs.contains(p.id) { selectedProfileIDs.remove(p.id)
-                                    } else { selectedProfileIDs = [p.id] }
-                                }
-                                recomputeChart()
+                                toggleProfile(p.id)
+                                recomputeCharts()
                             } label: {
-                                HStack {
-                                    Image(systemName: selectedProfileIDs.contains(p.id) ? "checkmark.circle.fill" : "circle")
-                                        .foregroundColor(selectedProfileIDs.contains(p.id) ? .cinnabar : .ink3)
-                                    VStack(alignment: .leading) {
-                                        Text(p.name.isEmpty ? "未命名" : p.name).foregroundColor(.ink)
+                                HStack(spacing: 10) {
+                                    Image(systemName: order != nil ? "checkmark.circle.fill" : "circle")
+                                        .foregroundColor(order != nil ? .cinnabar : .ink3)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 6) {
+                                            Text(p.name.isEmpty ? "未命名" : p.name).foregroundColor(.ink)
+                                            if let o = order, type.needsPair {
+                                                Text(o == 0 ? "第一位" : "第二位")
+                                                    .font(.caption2.weight(.semibold)).foregroundColor(.white)
+                                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                                    .background(Color.cinnabar).cornerRadius(6)
+                                            }
+                                        }
                                         Text("\(p.relation) · \(p.gender)").font(.caption).foregroundColor(.ink3)
                                     }
                                     Spacer()
@@ -99,7 +97,6 @@ struct AnalysisView: View {
                     .padding().glassCard(cornerRadius: 12)
                 }
 
-                // 问题输入
                 VStack(alignment: .leading, spacing: 8) {
                     SectionTitle(icon: "", title: questionTitle, tint: .jade)
                     TextEditor(text: $question)
@@ -109,33 +106,48 @@ struct AnalysisView: View {
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.ink.opacity(0.1), lineWidth: 1))
                 }
 
-                // 排盘预览
-                if let chart = chart, type == .bazi || type == .ziwei {
+                if !charts.isEmpty && (type == .bazi || type == .ziwei || type == .dayFortune || type == .yearFortune || type.needsPair) {
                     VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(icon: "", title: "本地排盘（参考）", tint: .gold)
-                        PillarCard(chart: chart).softCard(padding: 12)
-                        WuXingBars(counts: chart.wuXingCount).softCard(padding: 14)
+                        ForEach(Array(charts.enumerated()), id: \.offset) { idx, chart in
+                            VStack(alignment: .leading, spacing: 8) {
+                                if charts.count > 1 {
+                                    let who = selectedProfiles.indices.contains(idx) ? selectedProfiles[idx].name : "命主"
+                                    Text("\(idx == 0 ? "第一位" : "第二位") · \(who.isEmpty ? "未命名" : who)")
+                                        .font(.caption.weight(.semibold)).foregroundColor(.ink2)
+                                }
+                                PillarCard(chart: chart).softCard(padding: 12)
+                                WuXingBars(counts: chart.wuXingCount).softCard(padding: 14)
+                            }
+                        }
                         Text("排盘由内置算法按公历节气近似计算，仅供 AI 解读参考。")
                             .font(.caption2).foregroundColor(.ink3)
                     }
                 }
 
-                // 开始按钮
                 Button {
-                    startAnalysis()
+                    if loading {
+                        stopAnalysis()
+                    } else {
+                        startAnalysis()
+                    }
                 } label: {
                     HStack {
-                        if loading { ProgressView().tint(.white) }
-                        Text(loading ? "观己正在推演…" : "开始分析 · 交给 DeepSeek")
+                        if loading {
+                            Image(systemName: "stop.fill")
+                        } else {
+                            Image(systemName: "sparkles")
+                        }
+                        Text(loading ? "停止生成" : "开始分析 · 交给 DeepSeek")
                             .font(.headline)
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(store.hasKey ? Color.cinnabar : Color.ink3.opacity(0.4))
+                    .background(!store.hasKey ? Color.ink3.opacity(0.4) : (loading ? Color.ink2 : Color.cinnabar))
                     .foregroundColor(.white)
                     .cornerRadius(14)
                 }
-                .disabled(loading || !store.hasKey)
+                .disabled(!store.hasKey)
 
                 if let err = errorMessage {
                     ErrorBanner(message: err) { startAnalysis() }
@@ -146,6 +158,13 @@ struct AnalysisView: View {
         .background(AmbientBackground())
         .navigationTitle(type.rawValue)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard selectedProfileIDs.isEmpty, !type.needsPair else { return }
+            if let selfProfile = store.profiles.first(where: { $0.relation == "自己" }) ?? store.profiles.first {
+                selectedProfileIDs = [selfProfile.id]
+                recomputeCharts()
+            }
+        }
         .sheet(isPresented: $showResult) {
             ResultView(
                 title: type.rawValue,
@@ -153,10 +172,31 @@ struct AnalysisView: View {
                 question: question,
                 type: type,
                 analysisDate: analysisDate,
-                recordID: $currentRecordID
+                recordID: $currentRecordID,
+                isGenerating: loading,
+                stopAction: { stopAnalysis() }
             )
         }
         .onDisappear { streamTask?.cancel() }
+    }
+
+    private func toggleProfile(_ id: UUID) {
+        if type.needsPair {
+            if let idx = selectedProfileIDs.firstIndex(of: id) {
+                selectedProfileIDs.remove(at: idx)
+            } else if selectedProfileIDs.count < 2 {
+                selectedProfileIDs.append(id)
+            }
+        } else {
+            selectedProfileIDs = selectedProfileIDs.contains(id) ? [] : [id]
+        }
+    }
+
+    private func recomputeCharts() {
+        charts = selectedProfileIDs.compactMap { id in
+            guard let p = store.profiles.first(where: { $0.id == id }) else { return nil }
+            return BaziCalculator.calculate(date: p.birthDate, hour: p.birthHour, minute: p.birthMinute)
+        }
     }
 
     private var typeTaskHint: String {
@@ -173,7 +213,7 @@ struct AnalysisView: View {
 
     private var questionTitle: String {
         switch type {
-        case .liuyao, .qimen, .custom: return "你想问什么？"
+        case .qimen, .custom: return "你想问什么？"
         case .dream: return "描述你的梦"
         case .naming: return "姓氏 / 偏好（可选）"
         case .fengshui: return "空间情况与困扰"
@@ -181,13 +221,12 @@ struct AnalysisView: View {
         }
     }
 
-    private func recomputeChart() {
-        guard let p = store.profiles.first(where: { selectedProfileIDs.contains($0.id) }) else { chart = nil; return }
-        chart = BaziCalculator.calculate(date: p.birthDate, hour: p.birthHour, minute: p.birthMinute)
-    }
-
-    private func selectedProfilesNames() -> String {
-        store.profiles.filter { selectedProfileIDs.contains($0.id) }.map { $0.name }.joined(separator: "、")
+    private func stopAnalysis() {
+        streamTask?.cancel()
+        loading = false
+        showResult = false
+        answer = ""
+        errorMessage = nil
     }
 
     private func startAnalysis() {
@@ -196,19 +235,21 @@ struct AnalysisView: View {
         loading = true
         answer = ""
         showResult = true
-        recomputeChart()
+        recomputeCharts()
 
         let system = PromptTemplates.systemPrompt
+        let profiles = selectedProfiles
+        let useCharts = (type == .bazi || type == .ziwei || type == .dayFortune || type == .yearFortune || type.needsPair)
         let user = PromptTemplates.userPrompt(
             type: type,
-            chart: (type == .bazi || type == .ziwei) ? chart : nil,
-            profiles: store.profiles.filter { selectedProfileIDs.contains($0.id) },
+            charts: useCharts ? charts : [],
+            profiles: profiles,
             question: question,
             analysisDate: (type == .dayFortune || type == .yearFortune) ? analysisDate : nil
         )
         let model = store.model
         let key = store.apiKey
-        let names = selectedProfilesNames()
+        let names = profiles.map { $0.name }.joined(separator: "、")
 
         currentRecordID = nil
         streamTask = Task { @MainActor in
@@ -218,9 +259,9 @@ struct AnalysisView: View {
                     if Task.isCancelled { break }
                     answer += chunk
                 }
+                if Task.isCancelled { return }
                 loading = false
-                // 分析完成即建立会话记录，追问可写回同一条
-                if !Task.isCancelled && !answer.isEmpty {
+                if !answer.isEmpty {
                     let rec = AnalysisRecord(
                         type: type, title: type.rawValue, question: question,
                         result: answer, profileNames: names, analysisDate: analysisDate
@@ -230,8 +271,10 @@ struct AnalysisView: View {
                 }
             } catch {
                 loading = false
-                errorMessage = error.localizedDescription
-                if answer.isEmpty { showResult = false }
+                if !Task.isCancelled {
+                    errorMessage = error.localizedDescription
+                    if answer.isEmpty { showResult = false }
+                }
             }
         }
     }

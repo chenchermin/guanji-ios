@@ -1,9 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - 我的：档案管理 + 历史记录 + 设置
 struct ProfileView: View {
     @EnvironmentObject var store: Store
-    /// 外部（首启引导）可指定初始分段
     @Binding var initialTab: Int
     @State private var tab = 0
     @State private var editingProfile: Profile? = nil
@@ -17,7 +17,6 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented).padding(.horizontal).padding(.top, 8)
 
-                // P1 修复：去掉嵌套分页 TabView，直接按分段切换，消除手势冲突与导航迷宫
                 switch tab {
                 case 0: archivesView
                 case 1: historyView
@@ -33,24 +32,32 @@ struct ProfileView: View {
             .sheet(isPresented: $showNewProfile) {
                 ProfileEditView(profile: Profile()) { store.addProfile($0) }
             }
-            .onChange(of: initialTab) { newTab in
-                tab = newTab
-                initialTab = 0   // 消费一次，避免重复跳转
+            .onChange(of: initialTab) { _, newTab in
+                // 仅响应非零跳转目标；回写清零时不再把分段重置回档案
+                if newTab != 0 {
+                    tab = newTab
+                    initialTab = 0
+                }
             }
-            .onAppear { if initialTab != 0 { tab = initialTab } }
+            .onAppear {
+                if initialTab != 0 {
+                    tab = initialTab
+                    initialTab = 0
+                }
+            }
         }
     }
 
-    /// 供未使用绑定的调用点使用（默认档案分段）
     init(initialTab: Binding<Int> = .constant(0)) {
         _initialTab = initialTab
     }
 
-    // 纯数组 computed property，切断 @Published projected value 的 iOS 26 ForEach 歧义
     private var archiveItems: [Profile] { store.profiles.map { $0 } }
     private var recordItems: [AnalysisRecord] { store.records.map { $0 } }
 
     // MARK: 档案
+    @State private var pendingDeleteProfile: Profile? = nil
+
     private var archivesView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -110,8 +117,6 @@ struct ProfileView: View {
         }
     }
 
-    @State private var pendingDeleteProfile: Profile? = nil
-
     // MARK: 历史
     @State private var searchText = ""
     @State private var onlyFavorites = false
@@ -141,7 +146,6 @@ struct ProfileView: View {
                     }
                 }
 
-                // 搜索 + 收藏筛选
                 if !recordItems.isEmpty {
                     HStack(spacing: 8) {
                         TextField("搜索记录…", text: $searchText)
@@ -214,7 +218,15 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: 设置
+    // MARK: 设置与备份
+    @State private var backupDocument: BackupDocument? = nil
+    @State private var showExport = false
+    @State private var showImport = false
+    @State private var showReplaceConfirm = false
+    @State private var pendingImport: BackupDocument? = nil
+    @State private var notice: String? = nil
+    @State private var testingConnection = false
+
     private var settingsView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -232,7 +244,7 @@ struct ProfileView: View {
                 .padding(14).glassCard(cornerRadius: 14)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle(icon: "", title: "AI 引擎")
+                    SectionTitle(icon: "", title: "AI 引擎", tint: .jade)
                     HStack {
                         Image(systemName: "key.fill").foregroundColor(.gold)
                         Text("DeepSeek API Key").foregroundColor(.ink)
@@ -250,8 +262,36 @@ struct ProfileView: View {
                     .pickerStyle(.segmented)
                     Text("deepseek-chat 响应快；deepseek-reasoner 思考更深但更慢。")
                         .font(.caption2).foregroundColor(.ink3)
-                    Link("没有 Key？前往 DeepSeek 开放平台申请 →", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                        .font(.caption).foregroundColor(.cinnabar)
+                    HStack {
+                        Button { runConnectionTest() } label: {
+                            Label(testingConnection ? "正在检测…" : "测试连接", systemImage: "bolt.horizontal.circle")
+                                .font(.subheadline).foregroundColor(.cinnabar)
+                        }
+                        .disabled(testingConnection || !store.hasKey)
+                        Spacer()
+                        Link("申请 Key →", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
+                            .font(.caption).foregroundColor(.cinnabar)
+                    }
+                }
+                .padding(14).glassCard(cornerRadius: 14)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle(icon: "", title: "本地备份", tint: .gold)
+                    Text("档案与解读仅存于本机，换机或删除 App 会丢失。可导出 JSON 备份保存。")
+                        .font(.caption2).foregroundColor(.ink3)
+                    HStack(spacing: 12) {
+                        Button {
+                            backupDocument = BackupDocument(payload: BackupPayload(profiles: archiveItems, records: recordItems))
+                            showExport = true
+                        } label: {
+                            Label("导出备份", systemImage: "square.and.arrow.down")
+                                .font(.subheadline).foregroundColor(.cinnabar)
+                        }
+                        Button { showImport = true } label: {
+                            Label("导入备份", systemImage: "square.and.arrow.up")
+                                .font(.subheadline).foregroundColor(.jade)
+                        }
+                    }
                 }
                 .padding(14).glassCard(cornerRadius: 14)
 
@@ -264,9 +304,57 @@ struct ProfileView: View {
             }
             .padding()
         }
+        .fileExporter(isPresented: $showExport, document: backupDocument, contentType: .json, defaultFilename: "观己备份") { result in
+            if case .success = result { notice = "备份已导出。" }
+            backupDocument = nil
+        }
+        .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            guard url.startAccessingSecurityScopedResource() else { return }
+            defer { url.stopAccessingSecurityScopedResource() }
+            do {
+                let data = try Data(contentsOf: url)
+                let doc = try JSONDecoder().decode(BackupDocument.self, from: data)
+                pendingImport = doc
+                showReplaceConfirm = true
+            } catch {
+                notice = "备份文件无法读取：\(error.localizedDescription)"
+            }
+        }
+        .confirmationDialog("导入备份将覆盖当前数据？", isPresented: $showReplaceConfirm, titleVisibility: .visible) {
+            Button("覆盖导入", role: .destructive) {
+                if let doc = pendingImport {
+                    store.profiles = doc.payload.profiles
+                    store.records = doc.payload.records
+                    notice = "已导入 \(doc.payload.profiles.count) 份档案、\(doc.payload.records.count) 条解读记录。"
+                }
+                pendingImport = nil
+            }
+            Button("取消", role: .cancel) { pendingImport = nil }
+        } message: {
+            Text("当前档案与解读记录会被备份文件中的内容替换，请先导出保留现有数据。")
+        }
+        .alert("操作反馈", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text(notice ?? "")
+        }
     }
 
-    // MARK: 通用空状态
+    private func runConnectionTest() {
+        guard store.hasKey else { notice = "请先填写 API Key。"; return }
+        testingConnection = true
+        Task { @MainActor in
+            do {
+                try await DeepSeekService.shared.testConnection(model: store.model, key: store.apiKey)
+                notice = "连接正常，Key 与余额可用。"
+            } catch {
+                notice = error.localizedDescription
+            }
+            testingConnection = false
+        }
+    }
+
     private func emptyCard(systemImage: String, title: String, hint: String) -> some View {
         VStack(spacing: 10) {
             Image(systemName: systemImage).font(.largeTitle).foregroundColor(.ink3)
@@ -283,6 +371,29 @@ struct ProfileView: View {
 
     private func fullDate(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "yyyy/MM/dd"; return f.string(from: d)
+    }
+}
+
+// MARK: - 备份文件载体
+struct BackupPayload: Codable {
+    var profiles: [Profile]
+    var records: [AnalysisRecord]
+    var exportedAt: Date = Date()
+}
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var payload: BackupPayload
+
+    init(payload: BackupPayload) { self.payload = payload }
+
+    init(configuration: ReadConfiguration) throws {
+        let data = try configuration.file.regularFileContents
+        payload = try JSONDecoder().decode(BackupPayload.self, from: data)
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: try JSONEncoder().encode(payload))
     }
 }
 
@@ -316,7 +427,10 @@ struct ProfileEditView: View {
                 }
                 Section {
                     Text("出生时间越准确，排盘与解读越贴合。若不确定时辰，可留默认中午。")
-                        .font(.caption).foregroundColor(.ink3)
+                    Text("出生地目前仅作为文字背景提供给 AI，本地排盘尚未做真太阳时经度校正。")
+                        .foregroundColor(.ink3)
+                } footer: {
+                    Text("公历输入 · 节气近似排盘")
                 }
             }
             .navigationTitle(profile.name.isEmpty ? "新增档案" : "编辑档案")
@@ -327,37 +441,6 @@ struct ProfileEditView: View {
                     Button("保存") { onSave(profile); dismiss() }.foregroundColor(.cinnabar)
                 }
             }
-        }
-    }
-}
-
-// MARK: - 设置详情（Key + 模型）
-struct SettingsView: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.dismiss) var dismiss
-    private let models = ["deepseek-chat", "deepseek-reasoner"]
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("DeepSeek 配置") {
-                    SecureField("粘贴 API Key (sk-...)", text: $store.apiKey)
-                    Picker("模型", selection: $store.model) {
-                        ForEach(models, id: \.self) { Text($0) }
-                    }
-                    Text("deepseek-chat 响应快；deepseek-reasoner 思考更深但更慢。")
-                        .font(.caption).foregroundColor(.ink3)
-                }
-                Section {
-                    Link("没有 Key？前往 DeepSeek 开放平台申请", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                }
-                Section {
-                    Text("Key 仅保存在系统钥匙串，不会上传到任何服务器，仅用于直接请求 DeepSeek 官方接口。")
-                        .font(.caption).foregroundColor(.ink3)
-                }
-            }
-            .navigationTitle("设置").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() }.foregroundColor(.cinnabar) } }
         }
     }
 }
@@ -377,7 +460,7 @@ struct HistoryDetailView: View {
                 if !record.question.isEmpty {
                     HStack(alignment: .top, spacing: 8) {
                         Text("问").font(.caption2.weight(.bold)).foregroundColor(.white)
-                            .frame(width: 20, height: 20).background(Color.purple).cornerRadius(6)
+                            .frame(width: 20, height: 20).background(Color.cinnabar).cornerRadius(6)
                         Text(record.question).font(.subheadline).foregroundColor(.ink2)
                     }
                     .padding(12).glassCard(cornerRadius: 12)

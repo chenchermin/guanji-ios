@@ -72,8 +72,6 @@ final class Store: ObservableObject {
     @Published var appearance: Int {
         didSet { UserDefaults.standard.set(appearance, forKey: "appearance") }
     }
-    @AppStorage("autoBazi") var autoBazi: Bool = true
-
     var colorScheme: ColorScheme? {
         switch appearance {
         case 1: return .light
