@@ -7,7 +7,7 @@ struct HomeView: View {
     @State private var showingProfileSetup = false
     @State private var showAllTools = false
 
-    private enum Destination: Identifiable {
+    private enum Destination: Hashable, Identifiable {
         case analysis(AnalysisType)
         case liuyao
         var id: String {
