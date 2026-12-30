@@ -314,8 +314,8 @@ struct ProfileView: View {
             defer { url.stopAccessingSecurityScopedResource() }
             do {
                 let data = try Data(contentsOf: url)
-                let doc = try JSONDecoder().decode(BackupDocument.self, from: data)
-                pendingImport = doc
+                let payload = try JSONDecoder().decode(BackupPayload.self, from: data)
+                pendingImport = BackupDocument(payload: payload)
                 showReplaceConfirm = true
             } catch {
                 notice = "备份文件无法读取：\(error.localizedDescription)"
@@ -388,7 +388,9 @@ struct BackupDocument: FileDocument {
     init(payload: BackupPayload) { self.payload = payload }
 
     init(configuration: ReadConfiguration) throws {
-        let data = try configuration.file.regularFileContents
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
         payload = try JSONDecoder().decode(BackupPayload.self, from: data)
     }
 
